@@ -112,13 +112,13 @@ export default function Dropoff({ draft, setDraft, onCreate }: Props): React.JSX
               <option value={NEW}>+ {my.dropoff.newProduct}</option>
             </select>
           </label>
-          {(unitOf(l.productId)?.tracksCount ?? true) && (
+          {unitOf(l.productId)?.tracksCount && (
             <label>
               {my.dropoff.count} ({unitOf(l.productId)?.countUnit ?? my.dropoff.count})
               <input className={fieldClass} inputMode="numeric" value={l.count} onChange={(e) => setLine(i, { count: e.target.value })} />
             </label>
           )}
-          {(unitOf(l.productId)?.tracksWeight ?? true) && (
+          {unitOf(l.productId)?.tracksWeight && (
             <div>
               {my.dropoff.viss} / {my.dropoff.tical}
               <WeightInput viss={l.viss} tical={l.tical} onViss={(v) => setLine(i, { viss: v })} onTical={(v) => setLine(i, { tical: v })} />

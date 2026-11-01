@@ -12,12 +12,15 @@ const merchantInput = z.object({
   paymentNote: z.string().optional(),
   note: z.string().optional()
 })
-const productInput = z.object({
-  name: z.string().trim().min(1),
-  tracksCount: z.boolean().optional(),
-  tracksWeight: z.boolean().optional(),
-  countUnit: z.string().trim().min(1).max(20).optional()
-})
+const productInput = z
+  .object({
+    name: z.string().trim().min(1),
+    tracksCount: z.boolean().optional(),
+    tracksWeight: z.boolean().optional(),
+    countUnit: z.string().trim().min(1).max(20).optional()
+  })
+  // a product is measured by count OR by weight, never both
+  .refine((p) => p.tracksCount === undefined || p.tracksWeight === undefined || p.tracksCount !== p.tracksWeight)
 
 export function registerMasterdataIpc(db: Db): void {
   ipcMain.handle('merchants:list', (_e, raw) => {
@@ -36,7 +39,7 @@ export function registerMasterdataIpc(db: Db): void {
     svc.setMerchantActive(db, mid, isActive)
   })
 
-  ipcMain.handle('products:list', () => svc.listProducts(db))
+  ipcMain.handle('products:list', (_e, raw) => svc.listProducts(db, z.boolean().optional().parse(raw) ?? false))
   ipcMain.handle('products:create', (_e, raw) => svc.createProduct(db, productInput.parse(raw)))
   ipcMain.handle('products:update', (_e, raw) => {
     const { id: pid, data } = z.object({ id, data: productInput.partial() }).parse(raw)

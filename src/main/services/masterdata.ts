@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import type { Db } from '../db/connection'
-import { merchants, products } from '../db/schema'
+import { lots, merchants, products } from '../db/schema'
 import { AppError } from './errors'
 
 export type Merchant = typeof merchants.$inferSelect
@@ -64,6 +64,15 @@ export function createProduct(db: Db, input: ProductInput): number {
 }
 
 export function updateProduct(db: Db, id: number, input: Partial<ProductInput>): void {
+  const current = db.select().from(products).where(eq(products.id, id)).get()
+  if (!current) throw new AppError('NOT_FOUND', 'product')
+  // changing what a product is measured by would change the amounts of lots already received
+  const changesMeasure =
+    (input.tracksCount !== undefined && input.tracksCount !== current.tracksCount) ||
+    (input.tracksWeight !== undefined && input.tracksWeight !== current.tracksWeight)
+  if (changesMeasure && db.select().from(lots).where(eq(lots.productId, id)).limit(1).get()) {
+    throw new AppError('PRODUCT_IN_USE', 'measure')
+  }
   const res = db.update(products).set(input).where(eq(products.id, id)).run()
   if (res.changes === 0) throw new AppError('NOT_FOUND', 'product')
 }
@@ -77,7 +86,10 @@ export function setProductActive(db: Db, id: number, isActive: boolean): void {
 export function seedProducts(db: Db): void {
   db.transaction((tx) => {
     if (tx.select().from(products).limit(1).get()) return
-    const names = ['ဆန်', 'ဆီ', 'အာလူး', 'ကြက်သွန်နီ', 'ကြက်သွန်ဖြူ', 'ပဲ']
-    for (const name of names) tx.insert(products).values({ name }).run()
+    // rice is counted in bags; the rest are weighed (price per viss). The user can edit any of them.
+    tx.insert(products).values({ name: 'ဆန်', tracksCount: true, tracksWeight: false, countUnit: 'အိတ်' }).run()
+    for (const name of ['ဆီ', 'အာလူး', 'ကြက်သွန်နီ', 'ကြက်သွန်ဖြူ', 'ပဲ']) {
+      tx.insert(products).values({ name, tracksCount: false, tracksWeight: true }).run()
+    }
   })
 }

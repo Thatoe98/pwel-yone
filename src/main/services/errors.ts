@@ -11,6 +11,7 @@ export type ErrorCode =
   | 'DROPOFF_LOCKED'
   | 'LOT_HAS_SALES'
   | 'SALE_BEFORE_DROPOFF'
+  | 'PRODUCT_IN_USE'
 
 export class AppError extends Error {
   constructor(

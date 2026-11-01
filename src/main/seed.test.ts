@@ -15,7 +15,7 @@ describe('seedDemo', () => {
     expect(seedDemo(db)).toBe(false)
     const ms = listMerchants(db)
     expect(ms).toHaveLength(3)
-    // slip 487: 750 viss @ 6,400 = 4,800,000, deductions 435,000, paid 2,000,000 → 2,365,000 owed
+    // slip 487: 150 bags @ 32,000 = 4,800,000, deductions 435,000, paid 2,000,000 → 2,365,000 owed
     expect(getMerchantBalance(db, ms[0]!.id)).toBe(2365000)
     expect(listDropoffsWaiting(db).length).toBeGreaterThan(0)
     // remaining stock carries the product id and its counting unit

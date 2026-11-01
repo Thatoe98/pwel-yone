@@ -208,7 +208,7 @@ const api = {
     setActive: (id: number, isActive: boolean) => call<void>('merchants:setActive', { id, isActive })
   },
   products: {
-    list: () => call<Product[]>('products:list'),
+    list: (includeInactive?: boolean) => call<Product[]>('products:list', includeInactive),
     create: (data: ProductInput) => call<number>('products:create', data),
     update: (id: number, data: Partial<ProductInput>) => call<void>('products:update', { id, data }),
     setActive: (id: number, isActive: boolean) => call<void>('products:setActive', { id, isActive })
