@@ -8,6 +8,11 @@ export function weightText(ticals: number): string {
   return t === 0 ? `${viss} ${my.dropoff.viss}` : `${viss} ${my.dropoff.viss} ${t} ${my.dropoff.tical}`
 }
 
+/** Quantity text showing only the parts that exist: "150 အိတ်", "750 ပိဿာ", or both. */
+export function qtyText(count: number, ticals: number, countUnit: string): string {
+  return [count > 0 && `${count} ${countUnit}`, ticals > 0 && weightText(ticals)].filter(Boolean).join(' / ')
+}
+
 export function today(): string {
   const d = new Date()
   const p = (n: number): string => String(n).padStart(2, '0')

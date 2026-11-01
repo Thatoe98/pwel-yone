@@ -12,6 +12,7 @@ export interface ReportSaleRow {
   merchantName: string
   vehicleNo: string
   productName: string
+  countUnit: string
   soldCount: number
   soldWeightTicals: number
   price: number
@@ -35,6 +36,7 @@ export interface ReportPaymentRow {
 }
 export interface ProductSummary {
   productName: string
+  countUnit: string
   receivedCount: number
   receivedWeightTicals: number
   soldCount: number
@@ -109,6 +111,7 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
       merchantName: r.merchantName,
       vehicleNo: r.dropoff.vehicleNo,
       productName: r.product.name,
+      countUnit: r.product.countUnit,
       soldCount: r.sale.soldCount,
       soldWeightTicals: r.sale.soldWeightTicals,
       price: r.sale.sellingPrice,
@@ -157,10 +160,10 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
 
   // per product: received (lots dropped off in range) and sold (sales in range)
   const byProduct = new Map<string, ProductSummary & { basis: 'weight' | 'count' }>()
-  const entry = (name: string, basis: 'weight' | 'count') => {
+  const entry = (name: string, basis: 'weight' | 'count', countUnit: string) => {
     let e = byProduct.get(name)
     if (!e) {
-      e = { productName: name, basis, receivedCount: 0, receivedWeightTicals: 0, soldCount: 0, soldWeightTicals: 0, soldAmount: 0, averagePrice: 0 }
+      e = { productName: name, countUnit, basis, receivedCount: 0, receivedWeightTicals: 0, soldCount: 0, soldWeightTicals: 0, soldAmount: 0, averagePrice: 0 }
       byProduct.set(name, e)
     }
     return e
@@ -173,13 +176,13 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
     .all()
   for (const r of lotRows) {
     if (!inRange(r.dropoff.date)) continue
-    const e = entry(r.product.name, basisOf(r.product))
+    const e = entry(r.product.name, basisOf(r.product), r.product.countUnit)
     e.receivedCount += r.lot.count
     e.receivedWeightTicals += r.lot.weightTicals
   }
   for (const r of saleJoin) {
     if (!inRange(r.sale.date)) continue
-    const e = entry(r.product.name, basisOf(r.product))
+    const e = entry(r.product.name, basisOf(r.product), r.product.countUnit)
     e.soldCount += r.sale.soldCount
     e.soldWeightTicals += r.sale.soldWeightTicals
     e.soldAmount += saleAmount(e.basis, r.sale.soldCount, r.sale.soldWeightTicals, r.sale.sellingPrice)

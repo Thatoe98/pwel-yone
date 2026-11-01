@@ -108,7 +108,7 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
             <tr key={l.lotId} className="border-b border-gray-400">
               <td className="p-2">{l.productName}</td>
               <td className="p-2">{l.count > 0 ? `${l.count} ${l.countUnit}` : ''}</td>
-              <td className="p-2">{weightText(l.weightTicals)}</td>
+              <td className="p-2">{l.weightTicals > 0 ? weightText(l.weightTicals) : ''}</td>
               <td className="p-2">
                 <input
                   className={fieldClass}

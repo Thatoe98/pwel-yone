@@ -159,7 +159,7 @@ export default function Sales(): React.JSX.Element {
             <div className="grid grid-cols-2 gap-4">
               {r.tracksCount && (
                 <label>
-                  {my.sales.soldCount}
+                  {my.sales.soldCount} ({r.countUnit})
                   <input className={fieldClass} inputMode="numeric" value={d.count} onChange={(e) => patch(r.lotId, { count: e.target.value })} />
                 </label>
               )}
@@ -170,7 +170,7 @@ export default function Sales(): React.JSX.Element {
                 </div>
               )}
               <label>
-                {my.sales.price}
+                {my.sales.price} ({r.pricingBasis === 'weight' ? my.dropoff.viss : r.countUnit}{my.dropoff.per})
                 <input className={fieldClass} inputMode="numeric" value={d.price} onChange={(e) => patch(r.lotId, { price: e.target.value })} />
               </label>
               <label>
@@ -179,7 +179,7 @@ export default function Sales(): React.JSX.Element {
               </label>
               {r.tracksCount && (
                 <label>
-                  {my.sales.counted}
+                  {my.sales.counted.replace('ဦးရေ', r.countUnit)}
                   <input className={fieldClass} inputMode="numeric" value={d.counted} onChange={(e) => patch(r.lotId, { counted: e.target.value })} />
                 </label>
               )}

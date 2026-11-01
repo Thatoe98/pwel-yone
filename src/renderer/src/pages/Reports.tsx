@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Overview, RangeReport } from '../../../preload'
 import { fieldClass } from '../components/form'
-import { kyat, methodText, serialText, today, weightText } from '../format'
+import { kyat, methodText, qtyText, serialText, today, weightText } from '../format'
 import { my } from '../i18n/my'
 
 type Kind = 'summary' | 'profit' | 'stock' | 'waiting' | 'owed'
@@ -158,8 +158,8 @@ export default function Reports(): React.JSX.Element {
                     {s.merchantName} {s.vehicleNo}
                   </td>
                   <td className={cell}>{s.productName}</td>
-                  <td className={num}>{s.soldCount}</td>
-                  <td className={num}>{weightText(s.soldWeightTicals)}</td>
+                  <td className={num}>{s.soldCount > 0 ? `${s.soldCount} ${s.countUnit}` : ''}</td>
+                  <td className={num}>{s.soldWeightTicals > 0 ? weightText(s.soldWeightTicals) : ''}</td>
                   <td className={num}>{kyat(s.price)}</td>
                   <td className={num}>{kyat(s.amount)}</td>
                 </tr>
@@ -217,10 +217,10 @@ export default function Reports(): React.JSX.Element {
                 <tr key={p.productName}>
                   <td className={cell}>{p.productName}</td>
                   <td className={num}>
-                    {p.receivedCount} / {weightText(p.receivedWeightTicals)}
+                    {qtyText(p.receivedCount, p.receivedWeightTicals, p.countUnit)}
                   </td>
                   <td className={num}>
-                    {p.soldCount} / {weightText(p.soldWeightTicals)}
+                    {qtyText(p.soldCount, p.soldWeightTicals, p.countUnit)}
                   </td>
                   <td className={num}>{kyat(p.soldAmount)}</td>
                   <td className={num}>{kyat(p.averagePrice)}</td>
@@ -276,7 +276,7 @@ export default function Reports(): React.JSX.Element {
                 </td>
                 <td className={cell}>{s.productName}</td>
                 <td className={num}>
-                  {[s.remainingCount > 0 && `${s.remainingCount} ${s.countUnit}`, s.remainingWeightTicals > 0 && weightText(s.remainingWeightTicals)].filter(Boolean).join(' / ')}
+                  {qtyText(s.remainingCount, s.remainingWeightTicals, s.countUnit)}
                 </td>
                 <td className={num}>{s.daysSinceDropoff}</td>
               </tr>
