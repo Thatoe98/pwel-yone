@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { emptyDraft, type Creating, type DropoffDraft } from './dropoffDraft'
 import { my } from './i18n/my'
 import CashBook from './pages/CashBook'
 import Dropoff from './pages/Dropoff'
@@ -34,20 +35,48 @@ export type Go = (p: Page, id?: number) => void
 
 export default function App(): React.JSX.Element {
   const [route, setRoute] = useState<{ page: Page; id?: number }>({ page: 'home' })
+  const [draft, setDraft] = useState<DropoffDraft>(emptyDraft)
+  const [creating, setCreating] = useState<Creating>(null)
   const go: Go = (page, id) => setRoute({ page, id })
+
+  // the drop-off form sent the user here to add a merchant/product: fill the field and go back
+  const created = (kind: 'merchant' | 'product') => (newId: number): void => {
+    if (creating?.kind !== kind) return
+    setDraft((d) =>
+      creating.kind === 'merchant'
+        ? { ...d, merchantId: String(newId) }
+        : { ...d, lines: d.lines.map((l, j) => (j === creating.line ? { ...l, productId: String(newId) } : l)) }
+    )
+    setCreating(null)
+    go('dropoff')
+  }
   const { page, id } = route
   if (page === 'home') return <Home go={go} />
   return (
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col p-6">
       <button
         className="no-print mb-4 h-12 w-40 self-start rounded-lg border-2 border-black px-4 font-bold"
-        onClick={() => go(page === 'slipForm' || page === 'slipPrint' ? 'slips' : 'home')}
+        onClick={() => {
+          if (creating) {
+            setCreating(null)
+            go('dropoff')
+          } else go(page === 'slipForm' || page === 'slipPrint' ? 'slips' : 'home')
+        }}
       >
         ← {my.back}
       </button>
-      {page === 'dropoff' && <Dropoff />}
-      {page === 'merchants' && <Merchants />}
-      {page === 'products' && <Products />}
+      {page === 'dropoff' && (
+        <Dropoff
+          draft={draft}
+          setDraft={setDraft}
+          onCreate={(c) => {
+            setCreating(c)
+            go(c.kind === 'merchant' ? 'merchants' : 'products')
+          }}
+        />
+      )}
+      {page === 'merchants' && <Merchants onCreated={creating ? created('merchant') : undefined} />}
+      {page === 'products' && <Products onCreated={creating ? created('product') : undefined} />}
       {page === 'slips' && <SlipsWaiting go={go} />}
       {page === 'slipForm' && id !== undefined && <SlipForm dropoffId={id} go={go} />}
       {page === 'slipPrint' && id !== undefined && <SlipPrint slipId={id} />}

@@ -4,7 +4,7 @@ import type { Merchant } from '../../../preload'
 
 const field = 'h-12 w-full rounded-lg border-2 border-black px-3'
 
-export default function Merchants(): React.JSX.Element {
+export default function Merchants({ onCreated }: { onCreated?: (id: number) => void }): React.JSX.Element {
   const [list, setList] = useState<Merchant[]>([])
   const [query, setQuery] = useState('')
   const [name, setName] = useState('')
@@ -28,7 +28,7 @@ export default function Merchants(): React.JSX.Element {
     }
     setError('')
     const pct = Number(commission)
-    await window.api.merchants.create({
+    const id = await window.api.merchants.create({
       name: name.trim(),
       town,
       phone,
@@ -37,6 +37,7 @@ export default function Merchants(): React.JSX.Element {
     setName('')
     setTown('')
     setPhone('')
+    if (onCreated) return onCreated(id)
     await load()
   }
 

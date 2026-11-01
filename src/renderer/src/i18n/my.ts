@@ -42,6 +42,8 @@ export const my = {
     vehicleNo: 'ကားနံပါတ်',
     product: 'ကုန်အမျိုးအမည်',
     chooseProduct: 'ကုန်ပစ္စည်း ရွေးပါ',
+    newMerchant: 'ကုန်သည်အသစ် ထည့်မည်',
+    newProduct: 'ကုန်အမျိုးအမည်အသစ် ထည့်မည်',
     count: 'ဦးရေ',
     viss: 'ပိဿာ',
     tical: 'ကျပ်သား',

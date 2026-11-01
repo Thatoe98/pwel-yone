@@ -1,42 +1,33 @@
 import { useEffect, useState } from 'react'
 import type { Merchant, Product } from '../../../preload'
 import { enterAsTab, errorMessage, fieldClass, toInt, WeightInput } from '../components/form'
+import { emptyDraft, emptyLine, type Creating, type DropoffDraft, type DropoffLine } from '../dropoffDraft'
 import { my } from '../i18n/my'
 
-interface Line {
-  productId: string
-  count: string
-  viss: string
-  tical: string
-  price: string
-}
-const emptyLine = (): Line => ({ productId: '', count: '', viss: '', tical: '', price: '' })
-const today = (): string => {
-  const d = new Date()
-  const p = (n: number): string => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+const NEW = '__new__'
+
+interface Props {
+  draft: DropoffDraft
+  setDraft: React.Dispatch<React.SetStateAction<DropoffDraft>>
+  onCreate: (c: NonNullable<Creating>) => void
 }
 
-export default function Dropoff(): React.JSX.Element {
+export default function Dropoff({ draft, setDraft, onCreate }: Props): React.JSX.Element {
   const [merchants, setMerchants] = useState<Merchant[]>([])
   const [products, setProducts] = useState<Product[]>([])
-  const [date, setDate] = useState(today())
-  const [merchantId, setMerchantId] = useState('')
-  const [vehicleNo, setVehicleNo] = useState('')
-  const [lines, setLines] = useState<Line[]>([emptyLine()])
-  const [carFee, setCarFee] = useState('')
-  const [workerFee, setWorkerFee] = useState('')
-  const [miscFee, setMiscFee] = useState('')
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
+  const { date, merchantId, vehicleNo, lines, carFee, workerFee, miscFee } = draft
+  const patch = (p: Partial<DropoffDraft>): void => setDraft((d) => ({ ...d, ...p }))
 
   useEffect(() => {
     void window.api.merchants.list().then(setMerchants)
     void window.api.products.list().then(setProducts)
   }, [])
 
-  const setLine = (i: number, patch: Partial<Line>): void =>
-    setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)))
+  const setLine = (i: number, p: Partial<DropoffLine>): void =>
+    setDraft((d) => ({ ...d, lines: d.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) }))
+  const setLines = (f: (ls: DropoffLine[]) => DropoffLine[]): void => setDraft((d) => ({ ...d, lines: f(d.lines) }))
 
   async function submit(e: React.FormEvent): Promise<void> {
     e.preventDefault()
@@ -73,11 +64,7 @@ export default function Dropoff(): React.JSX.Element {
         }))
       })
       setDone(true)
-      setLines([emptyLine()])
-      setVehicleNo('')
-      setCarFee('')
-      setWorkerFee('')
-      setMiscFee('')
+      setDraft({ ...emptyDraft(), date })
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -89,21 +76,22 @@ export default function Dropoff(): React.JSX.Element {
       <div className="grid grid-cols-2 gap-4">
         <label>
           {my.dropoff.date}
-          <input type="date" className={fieldClass} value={date} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" className={fieldClass} value={date} onChange={(e) => patch({ date: e.target.value })} />
         </label>
         <label>
           {my.dropoff.vehicleNo}
-          <input className={fieldClass} value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} />
+          <input className={fieldClass} value={vehicleNo} onChange={(e) => patch({ vehicleNo: e.target.value })} />
         </label>
         <label className="col-span-2">
           {my.dropoff.merchant}
-          <select className={fieldClass} value={merchantId} onChange={(e) => setMerchantId(e.target.value)}>
+          <select className={fieldClass} value={merchantId} onChange={(e) => (e.target.value === NEW ? onCreate({ kind: 'merchant' }) : patch({ merchantId: e.target.value }))}>
             <option value="">{my.dropoff.chooseMerchant}</option>
             {merchants.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} {m.town && `— ${m.town}`}
               </option>
             ))}
+            <option value={NEW}>+ {my.dropoff.newMerchant}</option>
           </select>
         </label>
       </div>
@@ -112,13 +100,14 @@ export default function Dropoff(): React.JSX.Element {
         <div key={i} className="grid grid-cols-2 gap-4 rounded-xl border-2 border-black p-4">
           <label className="col-span-2">
             {my.dropoff.product}
-            <select className={fieldClass} value={l.productId} onChange={(e) => setLine(i, { productId: e.target.value })}>
+            <select className={fieldClass} value={l.productId} onChange={(e) => (e.target.value === NEW ? onCreate({ kind: 'product', line: i }) : setLine(i, { productId: e.target.value }))}>
               <option value="">{my.dropoff.chooseProduct}</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
+              <option value={NEW}>+ {my.dropoff.newProduct}</option>
             </select>
           </label>
           <label>
@@ -142,15 +131,15 @@ export default function Dropoff(): React.JSX.Element {
       <div className="grid grid-cols-3 gap-4">
         <label>
           {my.dropoff.carFee}
-          <input className={fieldClass} inputMode="numeric" value={carFee} onChange={(e) => setCarFee(e.target.value)} />
+          <input className={fieldClass} inputMode="numeric" value={carFee} onChange={(e) => patch({ carFee: e.target.value })} />
         </label>
         <label>
           {my.dropoff.workerFee}
-          <input className={fieldClass} inputMode="numeric" value={workerFee} onChange={(e) => setWorkerFee(e.target.value)} />
+          <input className={fieldClass} inputMode="numeric" value={workerFee} onChange={(e) => patch({ workerFee: e.target.value })} />
         </label>
         <label>
           {my.dropoff.miscFee}
-          <input className={fieldClass} inputMode="numeric" value={miscFee} onChange={(e) => setMiscFee(e.target.value)} />
+          <input className={fieldClass} inputMode="numeric" value={miscFee} onChange={(e) => patch({ miscFee: e.target.value })} />
         </label>
       </div>
 

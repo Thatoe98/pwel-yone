@@ -4,7 +4,7 @@ import type { Product } from '../../../preload'
 
 const field = 'h-12 w-full rounded-lg border-2 border-black px-3'
 
-export default function Products(): React.JSX.Element {
+export default function Products({ onCreated }: { onCreated?: (id: number) => void }): React.JSX.Element {
   const [list, setList] = useState<Product[]>([])
   const [name, setName] = useState('')
   const [tracksCount, setTracksCount] = useState(true)
@@ -23,8 +23,9 @@ export default function Products(): React.JSX.Element {
       return
     }
     setError('')
-    await window.api.products.create({ name: name.trim(), tracksCount, tracksWeight })
+    const id = await window.api.products.create({ name: name.trim(), tracksCount, tracksWeight })
     setName('')
+    if (onCreated) return onCreated(id)
     await load()
   }
 
