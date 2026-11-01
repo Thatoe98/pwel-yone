@@ -67,7 +67,60 @@ export interface WaitingDropoff {
   merchantName: string
 }
 
+export type SlipStatus = 'unpaid' | 'partly_paid' | 'paid'
+export interface CashBookSlip {
+  slipId: number
+  date: string
+  serialNo: number
+  merchantSeq: number
+  vehicleNo: string
+  net: number
+  paid: number
+  remaining: number
+  status: SlipStatus
+  voided: boolean
+}
+export interface CashBookPayment {
+  paymentId: number
+  date: string
+  voucherNo: string
+  method: string
+  amount: number
+  slipSerialNo: number
+  voided: boolean
+}
+export interface CashBook {
+  merchantName: string
+  merchantTown: string
+  slips: CashBookSlip[]
+  payments: CashBookPayment[]
+  slipsTotal: number
+  paymentsTotal: number
+  balance: number
+  header: { businessName: string; businessAddress: string; businessPhone: string }
+}
+export interface BusinessSettings {
+  businessName: string
+  businessAddress: string
+  businessPhone: string
+}
+
 const api = {
+  payments: {
+    record: (data: { date: string; slipId: number; method: string; amount: number; voucherNo?: string; note?: string }) =>
+      call<{ id: number; overpaid: boolean }>('payments:record', data),
+    void: (paymentId: number) => call<void>('payments:void', paymentId),
+    payable: (merchantId: number) => call<CashBookSlip[]>('payments:payable', merchantId)
+  },
+  cashBook: {
+    get: (merchantId: number, range?: { from?: string; to?: string }) =>
+      call<CashBook>('cashbook:get', { merchantId, ...range }),
+    balances: () => call<{ merchantId: number; name: string; balance: number }[]>('balances:list')
+  },
+  settings: {
+    get: () => call<BusinessSettings>('settings:get'),
+    save: (s: BusinessSettings) => call<void>('settings:save', s)
+  },
   slips: {
     waiting: () => call<WaitingDropoff[]>('slips:waiting'),
     draft: (dropoffId: number) => call<SlipDraft>('slips:draft', dropoffId),

@@ -11,12 +11,13 @@ const tiles: Tile[] = [
   { label: my.home.dropoff, icon: '🚚', page: 'dropoff' },
   { label: my.home.dailySales, icon: '🧾' },
   { label: my.home.slips, icon: '📄', page: 'slips' },
-  { label: my.home.pay, icon: '💵' },
-  { label: my.home.cashBook, icon: '📒' },
+  { label: my.home.pay, icon: '💵', page: 'pay' },
+  { label: my.home.cashBook, icon: '📒', page: 'cashBook' },
   { label: my.home.reports, icon: '📊' },
   { label: my.home.backup, icon: '💾' },
   { label: my.home.merchants, icon: '👥', page: 'merchants' },
-  { label: my.home.products, icon: '📦', page: 'products' }
+  { label: my.home.products, icon: '📦', page: 'products' },
+  { label: my.home.settings, icon: '⚙️', page: 'settings' }
 ]
 
 export default function Home({ go }: { go: (p: Page) => void }): React.JSX.Element {

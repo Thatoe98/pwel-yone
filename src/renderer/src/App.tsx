@@ -1,14 +1,27 @@
 import { useState } from 'react'
 import { my } from './i18n/my'
+import CashBook from './pages/CashBook'
 import Dropoff from './pages/Dropoff'
 import Home from './pages/Home'
 import Merchants from './pages/Merchants'
+import Pay from './pages/Pay'
 import Products from './pages/Products'
+import Settings from './pages/Settings'
 import SlipForm from './pages/SlipForm'
 import SlipPrint from './pages/SlipPrint'
 import SlipsWaiting from './pages/SlipsWaiting'
 
-export type Page = 'home' | 'dropoff' | 'merchants' | 'products' | 'slips' | 'slipForm' | 'slipPrint'
+export type Page =
+  | 'home'
+  | 'dropoff'
+  | 'merchants'
+  | 'products'
+  | 'slips'
+  | 'slipForm'
+  | 'slipPrint'
+  | 'pay'
+  | 'cashBook'
+  | 'settings'
 export type Go = (p: Page, id?: number) => void
 
 export default function App(): React.JSX.Element {
@@ -30,6 +43,9 @@ export default function App(): React.JSX.Element {
       {page === 'slips' && <SlipsWaiting go={go} />}
       {page === 'slipForm' && id !== undefined && <SlipForm dropoffId={id} go={go} />}
       {page === 'slipPrint' && id !== undefined && <SlipPrint slipId={id} />}
+      {page === 'pay' && <Pay />}
+      {page === 'cashBook' && <CashBook />}
+      {page === 'settings' && <Settings />}
     </div>
   )
 }

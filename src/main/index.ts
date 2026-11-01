@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { openDb } from './db/connection'
 import { registerDropoffIpc } from './ipc/dropoffs'
+import { registerLedgerIpc } from './ipc/ledger'
 import { registerSlipIpc } from './ipc/slips'
 import { registerMasterdataIpc } from './ipc/masterdata'
 import { seedProducts } from './services/masterdata'
@@ -40,6 +41,7 @@ void app.whenReady().then(() => {
   registerMasterdataIpc(db)
   registerDropoffIpc(db)
   registerSlipIpc(db)
+  registerLedgerIpc(db)
   createWindow()
 })
 

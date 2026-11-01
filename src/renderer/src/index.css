@@ -21,6 +21,14 @@ button {
   size: A5;
   margin: 8mm;
 }
+/* the cash book prints on A4 landscape, both sides on one page */
+@page cashbook {
+  size: A4 landscape;
+  margin: 10mm;
+}
+.cashbook-sheet {
+  page: cashbook;
+}
 @media print {
   .no-print {
     display: none !important;
