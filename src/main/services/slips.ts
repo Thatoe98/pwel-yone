@@ -1,7 +1,8 @@
-import { and, eq, max } from 'drizzle-orm'
+import { and, desc, eq, max } from 'drizzle-orm'
+import { slipStatus, type SlipStatus } from '../../core/ledger'
 import { computeSlip, type SlipTotals } from '../../core/slip'
 import type { Db } from '../db/connection'
-import { dropoffs, lots, merchants, products, slipLines, slips } from '../db/schema'
+import { dropoffs, lots, merchants, payments, products, slipLines, slips } from '../db/schema'
 import { assertDayOpen, audit, getSetting, setSetting, type Tx } from './common'
 import { AppError } from './errors'
 
@@ -78,7 +79,15 @@ export function voidSlip(db: Db, slipId: number, reason: string): void {
   db.transaction((tx) => {
     const slip = tx.select().from(slips).where(eq(slips.id, slipId)).get()
     if (!slip) throw new AppError('NOT_FOUND', 'slip')
+    if (slip.voided) return
     assertDayOpen(tx, slip.date)
+    // payments belong to the slip: void them first so the cash book never holds money for a cancelled slip
+    const paid = tx
+      .select({ id: payments.id })
+      .from(payments)
+      .where(and(eq(payments.slipId, slipId), eq(payments.voided, false)))
+      .get()
+    if (paid) throw new AppError('SLIP_HAS_PAYMENTS')
     tx.update(slips).set({ voided: true, voidReason: reason }).where(eq(slips.id, slipId)).run()
     audit(tx, 'void_slip', 'slip', slipId, reason)
   })
@@ -202,4 +211,56 @@ export function listDropoffsWaiting(db: Db) {
   return all.filter(
     (d) => !db.select({ id: slips.id }).from(slips).where(and(eq(slips.dropoffId, d.id), eq(slips.voided, false))).get()
   )
+}
+
+export interface SlipListRow {
+  id: number
+  serialNo: number
+  merchantSeq: number
+  date: string
+  merchantId: number
+  merchantName: string
+  vehicleNo: string
+  net: number
+  paid: number
+  status: SlipStatus
+  voided: boolean
+  voidReason: string | null
+}
+
+/** Every slip (voided ones too, flagged), newest first, optionally for one merchant. */
+export function listSlips(db: Db, opts: { merchantId?: number } = {}): SlipListRow[] {
+  const rows = db
+    .select({
+      id: slips.id,
+      serialNo: slips.serialNo,
+      merchantSeq: slips.merchantSeq,
+      date: slips.date,
+      merchantId: slips.merchantId,
+      merchantName: merchants.name,
+      vehicleNo: dropoffs.vehicleNo,
+      voided: slips.voided,
+      voidReason: slips.voidReason
+    })
+    .from(slips)
+    .innerJoin(merchants, eq(merchants.id, slips.merchantId))
+    .innerJoin(dropoffs, eq(dropoffs.id, slips.dropoffId))
+    .where(opts.merchantId === undefined ? undefined : eq(slips.merchantId, opts.merchantId))
+    .orderBy(desc(slips.serialNo))
+    .all()
+  return rows.map((r) => {
+    const net = getSlipTotals(db, r.id).net
+    const pays = db
+      .select({ amount: payments.amount })
+      .from(payments)
+      .where(and(eq(payments.slipId, r.id), eq(payments.voided, false)))
+      .all()
+      .map((p) => p.amount)
+    return {
+      ...r,
+      net,
+      paid: pays.reduce((a, b) => a + b, 0),
+      status: slipStatus(net, pays)
+    }
+  })
 }

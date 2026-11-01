@@ -62,6 +62,20 @@ export interface SlipView {
   totals: { goodsTotal: number; commission: number; deductions: number; net: number }
   header: { businessName: string; businessAddress: string; businessPhone: string }
 }
+export interface SlipListRow {
+  id: number
+  serialNo: number
+  merchantSeq: number
+  date: string
+  merchantId: number
+  merchantName: string
+  vehicleNo: string
+  net: number
+  paid: number
+  status: SlipStatus
+  voided: boolean
+  voidReason: string | null
+}
 export interface WaitingDropoff {
   id: number
   date: string
@@ -185,6 +199,7 @@ const api = {
   },
   slips: {
     waiting: () => call<WaitingDropoff[]>('slips:waiting'),
+    list: (merchantId?: number) => call<SlipListRow[]>('slips:list', merchantId === undefined ? {} : { merchantId }),
     draft: (dropoffId: number) => call<SlipDraft>('slips:draft', dropoffId),
     view: (slipId: number) => call<SlipView>('slips:view', slipId),
     issue: (data: {

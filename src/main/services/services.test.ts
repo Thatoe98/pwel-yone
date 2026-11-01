@@ -5,8 +5,8 @@ import { openDb, type Db } from '../db/connection'
 import { dropoffs, lots, merchants, products } from '../db/schema'
 import { closeDay, reopenDay } from './closing'
 import { AppError } from './errors'
-import { getMerchantBalance, getSlipPaymentState, recordPayment } from './payments'
-import { getSlipTotals, issueSlip, voidSlip } from './slips'
+import { getMerchantBalance, getSlipPaymentState, recordPayment, voidPayment } from './payments'
+import { getSlipTotals, issueSlip, listSlips, voidSlip } from './slips'
 
 const migrations = path.resolve(__dirname, '../db/migrations')
 const DAY = '2026-11-01'
@@ -98,6 +98,25 @@ describe('payments', () => {
     expect(code(() => recordPayment(db, { date: DAY, slipId, method: 'cash', amount: 1.5 }))).toBe('INVALID_AMOUNT')
     voidSlip(db, slipId, 'x')
     expect(code(() => recordPayment(db, { date: DAY, slipId, method: 'cash', amount: 10 }))).toBe('SLIP_VOIDED')
+  })
+})
+
+describe('issued slip list and void', () => {
+  it('lists slips newest first with status, and keeps voided ones with their reason', () => {
+    const a = issueSlip(db, { dropoffId, date: DAY, prices: { [lotId]: 6400 } })
+    recordPayment(db, { date: DAY, slipId: a, method: 'cash', amount: 2_000_000 })
+    let rows = listSlips(db)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ id: a, serialNo: 487, net: 4_365_000, paid: 2_000_000, status: 'partly_paid', voided: false })
+    expect(listSlips(db, { merchantId: merchantId + 99 })).toHaveLength(0)
+    expect(listSlips(db, { merchantId })).toHaveLength(1)
+    // a slip that already has payments cannot be voided until those payments are voided
+    expect(code(() => voidSlip(db, a, 'wrong'))).toBe('SLIP_HAS_PAYMENTS')
+    const pay = sqlite.prepare('select id from payments').get() as { id: number }
+    voidPayment(db, pay.id)
+    voidSlip(db, a, 'wrong price')
+    rows = listSlips(db)
+    expect(rows[0]).toMatchObject({ voided: true, voidReason: 'wrong price' })
   })
 })
 

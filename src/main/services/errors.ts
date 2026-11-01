@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'LOT_HAS_SALES'
   | 'SALE_BEFORE_DROPOFF'
   | 'PRODUCT_IN_USE'
+  | 'SLIP_HAS_PAYMENTS'
 
 export class AppError extends Error {
   constructor(

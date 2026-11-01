@@ -11,6 +11,12 @@ export default function SlipsWaiting({ go }: { go: Go }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-3xl font-bold">{my.slip.waitingTitle}</h1>
+      <button
+        onClick={() => go('slipsIssued')}
+        className="h-14 rounded-xl border-2 border-black bg-black px-4 text-xl font-bold text-white"
+      >
+        {my.slip.issuedTitle}
+      </button>
       {list.length === 0 && <p>{my.slip.waitingEmpty}</p>}
       {list.map((d) => (
         <button

@@ -14,6 +14,7 @@ import Sales from './pages/Sales'
 import Settings from './pages/Settings'
 import SlipForm from './pages/SlipForm'
 import SlipPrint from './pages/SlipPrint'
+import SlipsIssued from './pages/SlipsIssued'
 import SlipsWaiting from './pages/SlipsWaiting'
 
 export type Page =
@@ -24,6 +25,7 @@ export type Page =
   | 'slips'
   | 'slipForm'
   | 'slipPrint'
+  | 'slipsIssued'
   | 'pay'
   | 'cashBook'
   | 'settings'
@@ -60,7 +62,7 @@ export default function App(): React.JSX.Element {
           if (creating) {
             setCreating(null)
             go('dropoff')
-          } else go(page === 'slipForm' || page === 'slipPrint' ? 'slips' : 'home')
+          } else go(page === 'slipForm' || page === 'slipsIssued' ? 'slips' : page === 'slipPrint' ? 'slipsIssued' : 'home')
         }}
       >
         ← {my.back}
@@ -78,6 +80,7 @@ export default function App(): React.JSX.Element {
       {page === 'merchants' && <Merchants onCreated={creating ? created('merchant') : undefined} />}
       {page === 'products' && <Products onCreated={creating ? created('product') : undefined} />}
       {page === 'slips' && <SlipsWaiting go={go} />}
+      {page === 'slipsIssued' && <SlipsIssued go={go} />}
       {page === 'slipForm' && id !== undefined && <SlipForm dropoffId={id} go={go} />}
       {page === 'slipPrint' && id !== undefined && <SlipPrint slipId={id} />}
       {page === 'pay' && <Pay />}
