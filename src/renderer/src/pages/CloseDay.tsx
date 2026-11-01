@@ -18,10 +18,16 @@ export default function CloseDay(): React.JSX.Element {
   async function confirm(): Promise<void> {
     if (!pending) return
     try {
-      if (pending.kind === 'close') await window.api.closing.close(pending.date)
-      else await window.api.closing.reopen(pending.date)
-      setError('')
-      setMsg(my.closeDay.done)
+      if (pending.kind === 'close') {
+        const r = await window.api.closing.close(pending.date)
+        setError('')
+        setMsg(r.backedUp ? `${my.closeDay.done} — ${my.closeDay.backedUp}` : my.closeDay.done)
+        if (!r.backedUp) setError(my.closeDay.notBackedUp)
+      } else {
+        await window.api.closing.reopen(pending.date)
+        setError('')
+        setMsg(my.closeDay.done)
+      }
     } catch (e) {
       setError(errorMessage(e))
       setMsg('')

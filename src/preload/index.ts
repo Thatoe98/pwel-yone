@@ -146,9 +146,18 @@ const api = {
     range: (from: string, to: string) => call<RangeReport>('reports:range', { from, to }),
     overview: (asOf: string) => call<Overview>('reports:overview', asOf)
   },
+  backup: {
+    list: () => call<{ name: string; path: string; createdAt: string; size: number }[]>('backup:list'),
+    toFolder: () => call<{ path: string } | null>('backup:toFolder'),
+    /** pick a file (no name) or one of the listed backups; the main process remembers the choice */
+    inspect: (name?: string) =>
+      call<{ fileName: string; valid: boolean; createdAt: string | null } | null>('backup:inspect', { name }),
+    restore: () => call<boolean>('backup:restore'),
+    support: () => call<{ path: string } | null>('backup:support')
+  },
   closing: {
     list: () => call<string[]>('closing:list'),
-    close: (date: string) => call<void>('closing:close', date),
+    close: (date: string) => call<{ backedUp: boolean }>('closing:close', date),
     reopen: (date: string) => call<void>('closing:reopen', date)
   },
   sales: {

@@ -15,7 +15,7 @@ const tiles: Tile[] = [
   { label: my.home.cashBook, icon: '📒', page: 'cashBook' },
   { label: my.home.reports, icon: '📊', page: 'reports' },
   { label: my.home.closeDay, icon: '🔒', page: 'closeDay' },
-  { label: my.home.backup, icon: '💾' },
+  { label: my.home.backup, icon: '💾', page: 'backup' },
   { label: my.home.merchants, icon: '👥', page: 'merchants' },
   { label: my.home.products, icon: '📦', page: 'products' },
   { label: my.home.settings, icon: '⚙️', page: 'settings' }

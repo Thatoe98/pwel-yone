@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { openDb } from './db/connection'
+import { autoBackup, registerBackupIpc, state as backupState } from './ipc/backup'
 import { registerDropoffIpc } from './ipc/dropoffs'
 import { registerLedgerIpc } from './ipc/ledger'
 import { registerReportsIpc } from './ipc/reports'
@@ -38,14 +39,26 @@ function createWindow(): void {
 void app.whenReady().then(() => {
   const dataDir = join(app.getPath('userData'), 'data')
   mkdirSync(dataDir, { recursive: true })
-  const { db } = openDb(join(dataDir, 'pwelyone.db'), migrationsFolder())
+  const dbFile = join(dataDir, 'pwelyone.db')
+  const { db, sqlite } = openDb(dbFile, migrationsFolder())
+  const paths = { sqlite, dbFile, backupDir: join(app.getPath('userData'), 'backups') }
   seedProducts(db)
+  registerBackupIpc(paths)
+
+  // automatic backup when the app exits (day close is handled by the closing IPC)
+  let quitBackupDone = false
+  app.on('before-quit', (e) => {
+    if (quitBackupDone || backupState.restoring) return
+    e.preventDefault()
+    quitBackupDone = true
+    void autoBackup(paths).finally(() => app.quit())
+  })
   registerMasterdataIpc(db)
   registerDropoffIpc(db)
   registerSlipIpc(db)
   registerLedgerIpc(db)
   registerSalesIpc(db)
-  registerReportsIpc(db)
+  registerReportsIpc(db, () => autoBackup(paths))
   createWindow()
 })
 

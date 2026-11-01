@@ -6,6 +6,7 @@ import Home from './pages/Home'
 import Merchants from './pages/Merchants'
 import Pay from './pages/Pay'
 import Products from './pages/Products'
+import Backup from './pages/Backup'
 import CloseDay from './pages/CloseDay'
 import Reports from './pages/Reports'
 import Sales from './pages/Sales'
@@ -28,6 +29,7 @@ export type Page =
   | 'sales'
   | 'reports'
   | 'closeDay'
+  | 'backup'
 export type Go = (p: Page, id?: number) => void
 
 export default function App(): React.JSX.Element {
@@ -55,6 +57,7 @@ export default function App(): React.JSX.Element {
       {page === 'sales' && <Sales />}
       {page === 'reports' && <Reports />}
       {page === 'closeDay' && <CloseDay />}
+      {page === 'backup' && <Backup />}
     </div>
   )
 }
