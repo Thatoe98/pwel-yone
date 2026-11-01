@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { my } from './i18n/my'
+import Dropoff from './pages/Dropoff'
 import Home from './pages/Home'
 import Merchants from './pages/Merchants'
 import Products from './pages/Products'
 
-export type Page = 'home' | 'merchants' | 'products'
+export type Page = 'home' | 'dropoff' | 'merchants' | 'products'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('home')
@@ -17,6 +18,7 @@ export default function App(): React.JSX.Element {
       >
         ← {my.back}
       </button>
+      {page === 'dropoff' && <Dropoff />}
       {page === 'merchants' && <Merchants />}
       {page === 'products' && <Products />}
     </div>

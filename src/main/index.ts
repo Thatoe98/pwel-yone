@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { openDb } from './db/connection'
+import { registerDropoffIpc } from './ipc/dropoffs'
 import { registerMasterdataIpc } from './ipc/masterdata'
 import { seedProducts } from './services/masterdata'
 
@@ -36,6 +37,7 @@ void app.whenReady().then(() => {
   const { db } = openDb(join(dataDir, 'pwelyone.db'), migrationsFolder())
   seedProducts(db)
   registerMasterdataIpc(db)
+  registerDropoffIpc(db)
   createWindow()
 })
 

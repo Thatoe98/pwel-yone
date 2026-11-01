@@ -22,7 +22,21 @@ export interface Product {
 export type MerchantInput = Partial<Omit<Merchant, 'id' | 'isActive'>> & { name: string }
 export type ProductInput = Partial<Omit<Product, 'id' | 'isActive'>> & { name: string }
 
+export interface DropoffInput {
+  date: string
+  merchantId: number
+  vehicleNo?: string
+  carFee?: number
+  workerFee?: number
+  miscFee?: number
+  lines: { productId: number; count: number; weightTicals: number; merchantPrice?: number | null }[]
+}
+
 const api = {
+  dropoffs: {
+    create: (data: DropoffInput) => call<number>('dropoffs:create', data),
+    waitingForSlip: () => call<{ id: number }[]>('dropoffs:waitingForSlip')
+  },
   merchants: {
     list: (opts?: { query?: string; includeInactive?: boolean }) => call<Merchant[]>('merchants:list', opts),
     create: (data: MerchantInput) => call<number>('merchants:create', data),

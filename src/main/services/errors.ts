@@ -7,6 +7,9 @@ export type ErrorCode =
   | 'PRICE_MISSING'
   | 'INVALID_AMOUNT'
   | 'DAY_NOT_CLOSED'
+  | 'INVALID_INPUT'
+  | 'DROPOFF_LOCKED'
+  | 'LOT_HAS_SALES'
 
 export class AppError extends Error {
   constructor(
