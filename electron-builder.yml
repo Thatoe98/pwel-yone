@@ -1,0 +1,38 @@
+appId: com.pwelyone.app
+productName: ပွဲရုံ
+copyright: pwel-yone
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+asar: true
+# native module must live outside the asar archive
+asarUnpack:
+  - node_modules/better-sqlite3/**
+# SQL migrations are read from disk at start-up (see migrationsFolder() in src/main/index.ts)
+extraResources:
+  - from: src/main/db/migrations
+    to: migrations
+    filter:
+      - '**/*.sql'
+      - meta/**
+npmRebuild: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: pwel-yone-setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ပွဲရုံ
+  deleteAppDataOnUninstall: false
+# offline app: never check for updates
+publish: null
