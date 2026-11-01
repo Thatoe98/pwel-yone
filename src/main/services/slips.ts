@@ -112,6 +112,7 @@ export function getSlipTotals(tx: Tx, slipId: number): SlipTotals {
 export interface SlipLineView {
   lotId: number
   productName: string
+  countUnit: string
   count: number
   weightTicals: number
   price: number
@@ -129,6 +130,7 @@ export function getSlipView(db: Db, slipId: number) {
     .select({
       lotId: slipLines.lotId,
       productName: products.name,
+      countUnit: products.countUnit,
       count: lots.count,
       weightTicals: lots.weightTicals,
       price: slipLines.price
@@ -165,6 +167,7 @@ export function getSlipDraft(db: Db, dropoffId: number) {
     .select({
       lotId: lots.id,
       productName: products.name,
+      countUnit: products.countUnit,
       tracksWeight: products.tracksWeight,
       count: lots.count,
       weightTicals: lots.weightTicals,

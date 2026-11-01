@@ -18,6 +18,7 @@ export default function Dropoff({ draft, setDraft, onCreate }: Props): React.JSX
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
   const { date, merchantId, vehicleNo, lines, carFee, workerFee, miscFee } = draft
+  const unitOf = (id: string): Product | undefined => products.find((p) => String(p.id) === id)
   const patch = (p: Partial<DropoffDraft>): void => setDraft((d) => ({ ...d, ...p }))
 
   useEffect(() => {
@@ -36,9 +37,10 @@ export default function Dropoff({ draft, setDraft, onCreate }: Props): React.JSX
     const fees = [toInt(carFee), toInt(workerFee), toInt(miscFee)]
     const parsed = lines.map((l) => ({
       productId: Number(l.productId),
-      count: toInt(l.count),
-      viss: toInt(l.viss),
-      tical: toInt(l.tical),
+      // ignore boxes the chosen product does not use
+      count: unitOf(l.productId)?.tracksCount === false ? 0 : toInt(l.count),
+      viss: unitOf(l.productId)?.tracksWeight === false ? 0 : toInt(l.viss),
+      tical: unitOf(l.productId)?.tracksWeight === false ? 0 : toInt(l.tical),
       price: toInt(l.price)
     }))
     for (const l of parsed) {
@@ -110,16 +112,22 @@ export default function Dropoff({ draft, setDraft, onCreate }: Props): React.JSX
               <option value={NEW}>+ {my.dropoff.newProduct}</option>
             </select>
           </label>
-          <label>
-            {my.dropoff.count}
-            <input className={fieldClass} inputMode="numeric" value={l.count} onChange={(e) => setLine(i, { count: e.target.value })} />
-          </label>
-          <div>
-            {my.dropoff.viss} / {my.dropoff.tical}
-            <WeightInput viss={l.viss} tical={l.tical} onViss={(v) => setLine(i, { viss: v })} onTical={(v) => setLine(i, { tical: v })} />
-          </div>
+          {(unitOf(l.productId)?.tracksCount ?? true) && (
+            <label>
+              {my.dropoff.count} ({unitOf(l.productId)?.countUnit ?? my.dropoff.count})
+              <input className={fieldClass} inputMode="numeric" value={l.count} onChange={(e) => setLine(i, { count: e.target.value })} />
+            </label>
+          )}
+          {(unitOf(l.productId)?.tracksWeight ?? true) && (
+            <div>
+              {my.dropoff.viss} / {my.dropoff.tical}
+              <WeightInput viss={l.viss} tical={l.tical} onViss={(v) => setLine(i, { viss: v })} onTical={(v) => setLine(i, { tical: v })} />
+            </div>
+          )}
           <label className="col-span-2">
-            {my.dropoff.price}
+            {unitOf(l.productId) && !unitOf(l.productId)?.tracksWeight
+              ? `${my.dropoff.pricePer} (${unitOf(l.productId)?.countUnit}${my.dropoff.per})`
+              : my.dropoff.price}
             <input className={fieldClass} inputMode="numeric" value={l.price} onChange={(e) => setLine(i, { price: e.target.value })} />
           </label>
         </div>

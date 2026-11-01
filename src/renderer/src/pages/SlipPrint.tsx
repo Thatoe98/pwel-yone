@@ -38,7 +38,7 @@ function Sheet({ v, copy }: { v: SlipView; copy: string }): React.JSX.Element {
           {v.lines.map((l) => (
             <tr key={l.lotId}>
               <td className="border border-black p-1">{l.productName}</td>
-              <td className="border border-black p-1 text-right">{l.count}</td>
+              <td className="border border-black p-1 text-right">{l.count > 0 ? `${l.count} ${l.countUnit}` : ''}</td>
               <td className="border border-black p-1 text-right">{weightText(l.weightTicals)}</td>
               <td className="border border-black p-1 text-right">{kyat(l.price)}</td>
               <td className="border border-black p-1 text-right">{kyat(l.amount)}</td>

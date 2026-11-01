@@ -153,7 +153,7 @@ export default function Sales(): React.JSX.Element {
               {r.merchantName} — {r.vehicleNo} — {r.productName}
             </p>
             <p>
-              {my.sales.remaining}: {r.tracksCount && `${r.openingCount} ${my.dropoff.count}`}{' '}
+              {my.sales.remaining}: {r.tracksCount && `${r.openingCount} ${r.countUnit}`}{' '}
               {r.tracksWeight && weightText(Math.max(r.openingWeightTicals, 0))}
             </p>
             <div className="grid grid-cols-2 gap-4">

@@ -265,6 +265,8 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
 }
 
 export interface StockRow {
+  productId: number
+  countUnit: string
   merchantName: string
   vehicleNo: string
   productName: string
@@ -321,6 +323,8 @@ export function getOverview(db: Db, asOf: string): Overview {
     const rem = remainOf(r.lot.id, r.lot.count, r.lot.weightTicals)
     if (rem.count <= 0 && rem.ticals <= 0) continue
     stock.push({
+      productId: r.product.id,
+      countUnit: r.product.countUnit,
       merchantName: r.merchantName,
       vehicleNo: r.dropoff.vehicleNo,
       productName: r.product.name,

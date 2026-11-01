@@ -15,7 +15,8 @@ const merchantInput = z.object({
 const productInput = z.object({
   name: z.string().trim().min(1),
   tracksCount: z.boolean().optional(),
-  tracksWeight: z.boolean().optional()
+  tracksWeight: z.boolean().optional(),
+  countUnit: z.string().trim().min(1).max(20).optional()
 })
 
 export function registerMasterdataIpc(db: Db): void {

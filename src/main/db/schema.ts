@@ -21,6 +21,8 @@ export const products = sqliteTable('products', {
   name: text('name').notNull(),
   tracksCount: integer('tracks_count', { mode: 'boolean' }).notNull().default(true),
   tracksWeight: integer('tracks_weight', { mode: 'boolean' }).notNull().default(true),
+  /** name of the counting unit shown next to quantities (bag, tin, piece...) */
+  countUnit: text('count_unit').notNull().default('အိတ်'),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true)
 })
 

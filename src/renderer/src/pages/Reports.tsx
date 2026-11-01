@@ -276,7 +276,7 @@ export default function Reports(): React.JSX.Element {
                 </td>
                 <td className={cell}>{s.productName}</td>
                 <td className={num}>
-                  {s.remainingCount} / {weightText(s.remainingWeightTicals)}
+                  {[s.remainingCount > 0 && `${s.remainingCount} ${s.countUnit}`, s.remainingWeightTicals > 0 && weightText(s.remainingWeightTicals)].filter(Boolean).join(' / ')}
                 </td>
                 <td className={num}>{s.daysSinceDropoff}</td>
               </tr>

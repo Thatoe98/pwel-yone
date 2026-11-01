@@ -19,6 +19,7 @@ export interface ProductInput {
   name: string
   tracksCount?: boolean
   tracksWeight?: boolean
+  countUnit?: string
 }
 
 /** Normalise Myanmar text so searches match regardless of codepoint order/form. */

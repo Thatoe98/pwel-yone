@@ -17,6 +17,7 @@ export interface Product {
   name: string
   tracksCount: boolean
   tracksWeight: boolean
+  countUnit: string
   isActive: boolean
 }
 export type MerchantInput = Partial<Omit<Merchant, 'id' | 'isActive'>> & { name: string }
@@ -45,6 +46,7 @@ export interface SlipDraft {
   lots: {
     lotId: number
     productName: string
+    countUnit: string
     tracksWeight: boolean
     count: number
     weightTicals: number
@@ -56,7 +58,7 @@ export interface SlipView {
   merchantName: string
   merchantTown: string
   vehicleNo: string
-  lines: { lotId: number; productName: string; count: number; weightTicals: number; price: number; amount: number }[]
+  lines: { lotId: number; productName: string; countUnit: string; count: number; weightTicals: number; price: number; amount: number }[]
   totals: { goodsTotal: number; commission: number; deductions: number; net: number }
   header: { businessName: string; businessAddress: string; businessPhone: string }
 }
@@ -111,6 +113,7 @@ export interface DayLotRow {
   merchantName: string
   vehicleNo: string
   productName: string
+  countUnit: string
   productId: number
   pricingBasis: 'weight' | 'count'
   tracksCount: boolean

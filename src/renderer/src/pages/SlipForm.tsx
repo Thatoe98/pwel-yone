@@ -107,7 +107,7 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
           {draft.lots.map((l, i) => (
             <tr key={l.lotId} className="border-b border-gray-400">
               <td className="p-2">{l.productName}</td>
-              <td className="p-2">{l.count}</td>
+              <td className="p-2">{l.count > 0 ? `${l.count} ${l.countUnit}` : ''}</td>
               <td className="p-2">{weightText(l.weightTicals)}</td>
               <td className="p-2">
                 <input

@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `count_unit` text DEFAULT 'အိတ်' NOT NULL;

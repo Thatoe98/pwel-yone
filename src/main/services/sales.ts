@@ -19,6 +19,7 @@ export interface DayLotRow {
   merchantName: string
   vehicleNo: string
   productName: string
+  countUnit: string
   pricingBasis: 'weight' | 'count'
   tracksCount: boolean
   tracksWeight: boolean
@@ -83,6 +84,7 @@ export function getDaySales(db: Db, date: string): DaySales {
       merchantName: r.merchantName,
       vehicleNo: r.dropoff.vehicleNo,
       productName: r.product.name,
+      countUnit: r.product.countUnit,
       productId: r.product.id,
       pricingBasis: basis,
       tracksCount: r.product.tracksCount,
