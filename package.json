@@ -6,6 +6,9 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
+    "seed": "node scripts/dev-seed.mjs",
+    "native:electron": "electron-builder install-app-deps",
+    "native:node": "npm rebuild better-sqlite3",
     "build": "electron-vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",

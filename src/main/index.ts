@@ -9,6 +9,7 @@ import { registerReportsIpc } from './ipc/reports'
 import { registerSalesIpc } from './ipc/sales'
 import { registerSlipIpc } from './ipc/slips'
 import { registerMasterdataIpc } from './ipc/masterdata'
+import { seedDemo } from './seed'
 import { seedProducts } from './services/masterdata'
 
 function migrationsFolder(): string {
@@ -43,6 +44,7 @@ void app.whenReady().then(() => {
   const { db, sqlite } = openDb(dbFile, migrationsFolder())
   const paths = { sqlite, dbFile, backupDir: join(app.getPath('userData'), 'backups') }
   seedProducts(db)
+  if (process.env['PWEL_SEED'] === '1') seedDemo(db)
   registerBackupIpc(paths)
 
   // automatic backup when the app exits (day close is handled by the closing IPC)

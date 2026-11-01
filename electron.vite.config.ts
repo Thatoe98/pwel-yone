@@ -1,11 +1,11 @@
 import react from '@vitejs/plugin-react'
 import autoprefixer from 'autoprefixer'
-import { defineConfig } from 'electron-vite'
+import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import tailwindcss from 'tailwindcss'
 
 export default defineConfig({
-  main: {},
-  preload: {},
+  main: { plugins: [externalizeDepsPlugin()] },
+  preload: { plugins: [externalizeDepsPlugin()] },
   renderer: {
     root: 'src/renderer',
     plugins: [react()],
