@@ -29,6 +29,14 @@ button {
 .cashbook-sheet {
   page: cashbook;
 }
+/* reports print on A4 portrait */
+@page report {
+  size: A4;
+  margin: 12mm;
+}
+.report-sheet {
+  page: report;
+}
 @media print {
   .no-print {
     display: none !important;

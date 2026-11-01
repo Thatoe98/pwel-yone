@@ -16,6 +16,18 @@ export function closeDay(db: Db, date: string): void {
   })
 }
 
+/** Dates that are currently closed, newest first. */
+export function listClosedDays(db: Db): string[] {
+  return db
+    .select()
+    .from(dayClosings)
+    .all()
+    .filter((r) => r.reopenedAt === null)
+    .map((r) => r.date)
+    .sort()
+    .reverse()
+}
+
 export function reopenDay(db: Db, date: string): void {
   db.transaction((tx) => {
     if (!isDayClosed(tx, date)) throw new AppError('DAY_NOT_CLOSED')

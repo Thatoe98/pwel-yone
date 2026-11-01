@@ -138,7 +138,19 @@ export interface DaySaleInput {
   countedRemaining?: number | null
 }
 
+export type { RangeReport, Overview } from '../main/services/reports'
+import type { Overview, RangeReport } from '../main/services/reports'
+
 const api = {
+  reports: {
+    range: (from: string, to: string) => call<RangeReport>('reports:range', { from, to }),
+    overview: (asOf: string) => call<Overview>('reports:overview', asOf)
+  },
+  closing: {
+    list: () => call<string[]>('closing:list'),
+    close: (date: string) => call<void>('closing:close', date),
+    reopen: (date: string) => call<void>('closing:reopen', date)
+  },
   sales: {
     day: (date: string) => call<DaySales>('sales:day', date),
     save: (date: string, entries: DaySaleInput[]) => call<void>('sales:save', { date, entries })
