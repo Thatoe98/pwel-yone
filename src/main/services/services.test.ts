@@ -121,3 +121,18 @@ describe('atomicity', () => {
     expect(sqlite.prepare("select count(*) c from settings").get()).toEqual({ c: 0 })
   })
 })
+
+describe('slip view', () => {
+  it('returns lines, totals and header for printing, and lists waiting drop-offs', async () => {
+    const { getSlipView, listDropoffsWaiting } = await import('./slips')
+    expect(listDropoffsWaiting(db)).toHaveLength(1)
+    const slipId = issueSlip(db, { dropoffId, date: DAY, prices: { [lotId]: 6400 } })
+    const v = getSlipView(db, slipId)
+    expect(v.merchantName).toBe('ဦးမောင်')
+    expect(v.vehicleNo).toBe('1A/2345')
+    expect(v.lines).toMatchObject([{ productName: 'ဆန်', count: 150, weightTicals: 75000, price: 6400, amount: 4_800_000 }])
+    expect(v.totals.net).toBe(4_365_000)
+    expect(JSON.stringify(v)).not.toMatch(/selling/i)
+    expect(listDropoffsWaiting(db)).toHaveLength(0)
+  })
+})

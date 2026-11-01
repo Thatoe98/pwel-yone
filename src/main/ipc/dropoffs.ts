@@ -2,7 +2,7 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import type { Db } from '../db/connection'
 import { createDropoff, listWaitingForSlip } from '../services/dropoffs'
-import { AppError } from '../services/errors'
+import { wrap } from './util'
 
 const int = z.number().int().min(0)
 const input = z.object({
@@ -23,16 +23,6 @@ const input = z.object({
     )
     .min(1)
 })
-
-/** Domain errors cross IPC as their code so the UI can show plain Burmese. */
-function wrap<T>(fn: () => T): T {
-  try {
-    return fn()
-  } catch (e) {
-    if (e instanceof AppError) throw new Error(`APP_ERROR:${e.code}`)
-    throw e
-  }
-}
 
 export function registerDropoffIpc(db: Db): void {
   ipcMain.handle('dropoffs:create', (_e, raw) => wrap(() => createDropoff(db, input.parse(raw))))

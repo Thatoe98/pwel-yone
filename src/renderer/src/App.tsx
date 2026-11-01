@@ -4,23 +4,32 @@ import Dropoff from './pages/Dropoff'
 import Home from './pages/Home'
 import Merchants from './pages/Merchants'
 import Products from './pages/Products'
+import SlipForm from './pages/SlipForm'
+import SlipPrint from './pages/SlipPrint'
+import SlipsWaiting from './pages/SlipsWaiting'
 
-export type Page = 'home' | 'dropoff' | 'merchants' | 'products'
+export type Page = 'home' | 'dropoff' | 'merchants' | 'products' | 'slips' | 'slipForm' | 'slipPrint'
+export type Go = (p: Page, id?: number) => void
 
 export default function App(): React.JSX.Element {
-  const [page, setPage] = useState<Page>('home')
-  if (page === 'home') return <Home go={setPage} />
+  const [route, setRoute] = useState<{ page: Page; id?: number }>({ page: 'home' })
+  const go: Go = (page, id) => setRoute({ page, id })
+  const { page, id } = route
+  if (page === 'home') return <Home go={go} />
   return (
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col p-6">
       <button
-        className="mb-4 h-12 w-40 self-start rounded-lg border-2 border-black px-4 font-bold"
-        onClick={() => setPage('home')}
+        className="no-print mb-4 h-12 w-40 self-start rounded-lg border-2 border-black px-4 font-bold"
+        onClick={() => go(page === 'slipForm' || page === 'slipPrint' ? 'slips' : 'home')}
       >
         ← {my.back}
       </button>
       {page === 'dropoff' && <Dropoff />}
       {page === 'merchants' && <Merchants />}
       {page === 'products' && <Products />}
+      {page === 'slips' && <SlipsWaiting go={go} />}
+      {page === 'slipForm' && id !== undefined && <SlipForm dropoffId={id} go={go} />}
+      {page === 'slipPrint' && id !== undefined && <SlipPrint slipId={id} />}
     </div>
   )
 }

@@ -108,3 +108,95 @@ export function getSlipTotals(tx: Tx, slipId: number): SlipTotals {
     commissionBp: slip.commissionBp
   })
 }
+
+export interface SlipLineView {
+  lotId: number
+  productName: string
+  count: number
+  weightTicals: number
+  price: number
+  amount: number
+}
+
+/** Everything a slip screen or printout needs. Never includes selling prices or markup. */
+export function getSlipView(db: Db, slipId: number) {
+  const slip = db.select().from(slips).where(eq(slips.id, slipId)).get()
+  if (!slip) throw new AppError('NOT_FOUND', 'slip')
+  const merchant = db.select().from(merchants).where(eq(merchants.id, slip.merchantId)).get()
+  const dropoff = db.select().from(dropoffs).where(eq(dropoffs.id, slip.dropoffId)).get()
+  const totals = getSlipTotals(db, slipId)
+  const rows = db
+    .select({
+      lotId: slipLines.lotId,
+      productName: products.name,
+      count: lots.count,
+      weightTicals: lots.weightTicals,
+      price: slipLines.price
+    })
+    .from(slipLines)
+    .innerJoin(lots, eq(lots.id, slipLines.lotId))
+    .innerJoin(products, eq(products.id, lots.productId))
+    .where(eq(slipLines.slipId, slipId))
+    .orderBy(slipLines.id)
+    .all()
+  const lines: SlipLineView[] = rows.map((r, i) => ({ ...r, amount: totals.lineAmounts[i] ?? 0 }))
+  const header = {
+    businessName: getSetting(db, 'business_name', ''),
+    businessAddress: getSetting(db, 'business_address', ''),
+    businessPhone: getSetting(db, 'business_phone', '')
+  }
+  return {
+    slip,
+    merchantName: merchant?.name ?? '',
+    merchantTown: merchant?.town ?? '',
+    vehicleNo: dropoff?.vehicleNo ?? '',
+    lines,
+    totals,
+    header
+  }
+}
+
+/** Pre-fill data for the slip screen: drop-off, lots (full quantities) and default fees/commission. */
+export function getSlipDraft(db: Db, dropoffId: number) {
+  const dropoff = db.select().from(dropoffs).where(eq(dropoffs.id, dropoffId)).get()
+  if (!dropoff) throw new AppError('NOT_FOUND', 'dropoff')
+  const merchant = db.select().from(merchants).where(eq(merchants.id, dropoff.merchantId)).get()
+  const draftLots = db
+    .select({
+      lotId: lots.id,
+      productName: products.name,
+      tracksWeight: products.tracksWeight,
+      count: lots.count,
+      weightTicals: lots.weightTicals,
+      merchantPrice: lots.merchantPrice
+    })
+    .from(lots)
+    .innerJoin(products, eq(products.id, lots.productId))
+    .where(eq(lots.dropoffId, dropoffId))
+    .all()
+  return {
+    dropoffId,
+    date: dropoff.date,
+    merchantName: merchant?.name ?? '',
+    merchantTown: merchant?.town ?? '',
+    vehicleNo: dropoff.vehicleNo,
+    carFee: dropoff.carFee,
+    workerFee: dropoff.workerFee,
+    miscFee: dropoff.miscFee,
+    commissionBp: merchant?.commissionBp ?? 500,
+    lots: draftLots
+  }
+}
+
+/** Drop-offs without a non-voided slip, with the names the list screen shows. */
+export function listDropoffsWaiting(db: Db) {
+  const all = db
+    .select({ id: dropoffs.id, date: dropoffs.date, vehicleNo: dropoffs.vehicleNo, merchantName: merchants.name })
+    .from(dropoffs)
+    .innerJoin(merchants, eq(merchants.id, dropoffs.merchantId))
+    .orderBy(dropoffs.date, dropoffs.id)
+    .all()
+  return all.filter(
+    (d) => !db.select({ id: slips.id }).from(slips).where(and(eq(slips.dropoffId, d.id), eq(slips.voided, false))).get()
+  )
+}

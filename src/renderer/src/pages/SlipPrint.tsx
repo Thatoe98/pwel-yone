@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react'
+import type { SlipView } from '../../../preload'
+import { kyat, serialText, weightText } from '../format'
+import { my } from '../i18n/my'
+
+/** One slip sheet: A5, no selling price or markup anywhere. */
+function Sheet({ v, copy }: { v: SlipView; copy: string }): React.JSX.Element {
+  const { slip, totals } = v
+  const fees = totals.deductions - totals.commission
+  return (
+    <section className="slip-sheet border-2 border-black p-4 text-base">
+      <header className="mb-2 text-center">
+        <div className="text-xl font-bold">{v.header.businessName}</div>
+        <div>
+          {v.header.businessAddress} {v.header.businessPhone}
+        </div>
+        <div className="mt-1 text-lg font-bold">
+          {my.slip.title} <span className="text-sm">({copy})</span>
+        </div>
+      </header>
+      <div className="mb-2 grid grid-cols-2 gap-1">
+        <span>{my.slip.serial}: <b>{serialText(slip.serialNo)}</b></span>
+        <span>{my.slip.seq}: <b>{slip.merchantSeq}</b></span>
+        <span>{my.slip.merchantName}: <b>{v.merchantName}</b></span>
+        <span>{my.slip.town}: <b>{v.merchantTown}</b></span>
+        <span>{my.slip.date}: <b>{slip.date}</b></span>
+        <span>{my.slip.vehicleNo}: <b>{v.vehicleNo}</b></span>
+      </div>
+      <table className="w-full border-collapse border border-black">
+        <thead>
+          <tr>
+            {[my.slip.product, my.slip.count, my.slip.weight, my.slip.price, my.slip.amount].map((h) => (
+              <th key={h} className="border border-black p-1">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {v.lines.map((l) => (
+            <tr key={l.lotId}>
+              <td className="border border-black p-1">{l.productName}</td>
+              <td className="border border-black p-1 text-right">{l.count}</td>
+              <td className="border border-black p-1 text-right">{weightText(l.weightTicals)}</td>
+              <td className="border border-black p-1 text-right">{kyat(l.price)}</td>
+              <td className="border border-black p-1 text-right">{kyat(l.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="mt-2 grid grid-cols-2 gap-4">
+        <div className="border border-black p-2">
+          <div>{my.slip.carFee}/{my.slip.workerFee}/{my.slip.miscFee}: <b>{kyat(fees)}</b></div>
+          <div>{my.slip.commission}: <b>{kyat(totals.commission)}</b></div>
+        </div>
+        <div className="border border-black p-2">
+          <div>{my.slip.goodsTotal}: <b>{kyat(totals.goodsTotal)}</b></div>
+          <div>{my.slip.deductions}: <b>{kyat(totals.deductions)}</b></div>
+          <div className="text-lg">{my.slip.net}: <b>{kyat(totals.net)}</b> {my.slip.kyat}</div>
+        </div>
+      </div>
+      <div className="mt-6">{my.slip.signature} ____________</div>
+    </section>
+  )
+}
+
+export default function SlipPrint({ slipId }: { slipId: number }): React.JSX.Element {
+  const [view, setView] = useState<SlipView | null>(null)
+  useEffect(() => {
+    void window.api.slips.view(slipId).then(setView)
+  }, [slipId])
+  if (!view) return <></>
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="no-print text-lg font-bold text-green-800">{my.slip.issued}</p>
+      <button className="no-print h-14 rounded-xl bg-black text-xl font-bold text-white" onClick={() => window.print()}>
+        {my.slip.print}
+      </button>
+      <Sheet v={view} copy={my.slip.merchantCopy} />
+      <Sheet v={view} copy={my.slip.shopCopy} />
+    </div>
+  )
+}

@@ -8,9 +8,9 @@ interface Tile {
 }
 
 const tiles: Tile[] = [
-  { label: my.home.dropoff, icon: '🚚' },
+  { label: my.home.dropoff, icon: '🚚', page: 'dropoff' },
   { label: my.home.dailySales, icon: '🧾' },
-  { label: my.home.slips, icon: '📄' },
+  { label: my.home.slips, icon: '📄', page: 'slips' },
   { label: my.home.pay, icon: '💵' },
   { label: my.home.cashBook, icon: '📒' },
   { label: my.home.reports, icon: '📊' },

@@ -16,3 +16,17 @@ select,
 button {
   font-family: inherit;
 }
+
+@page {
+  size: A5;
+  margin: 8mm;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .slip-sheet {
+    break-after: page;
+    border: none;
+  }
+}
