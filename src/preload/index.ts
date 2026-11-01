@@ -114,6 +114,7 @@ export interface DayLotRow {
   vehicleNo: string
   productName: string
   countUnit: string
+  slipIssued: boolean
   productId: number
   pricingBasis: 'weight' | 'count'
   tracksCount: boolean

@@ -232,6 +232,8 @@ export const my = {
   sales: {
     title: 'နေ့စဉ်အရောင်း',
     date: 'နေ့စွဲ',
+    slipIssued: 'ရှင်းတမ်းထုတ်ပြီး',
+    slipNotIssued: 'ရှင်းတမ်းမထုတ်ရသေး',
     priceHelper: 'ယနေ့ရောင်းဈေး (တစ်ကြိမ်ထည့်၍ အားလုံးတွင် ဖြည့်မည်)',
     fill: 'ဖြည့်မည်',
     remaining: 'ကျန်ရှိ',

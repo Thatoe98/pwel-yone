@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { saleAmount } from '../../core/stock'
 import type { Db } from '../db/connection'
-import { dropoffs, lots, merchants, products, sales } from '../db/schema'
+import { dropoffs, lots, merchants, products, sales, slips } from '../db/schema'
 import { assertDayOpen, audit } from './common'
 import { AppError } from './errors'
 
@@ -20,6 +20,8 @@ export interface DayLotRow {
   vehicleNo: string
   productName: string
   countUnit: string
+  /** the drop-off already has a non-voided slip */
+  slipIssued: boolean
   pricingBasis: 'weight' | 'count'
   tracksCount: boolean
   tracksWeight: boolean
@@ -65,6 +67,9 @@ export function getDaySales(db: Db, date: string): DaySales {
     .filter((r) => r.dropoff.date <= date)
 
   const allSales = db.select().from(sales).all()
+  const slipped = new Set(
+    db.select({ d: slips.dropoffId }).from(slips).where(eq(slips.voided, false)).all().map((s) => s.d)
+  )
   const rows: DayLotRow[] = []
   for (const r of lotRows) {
     const mine = allSales.filter((s) => s.lotId === r.lot.id)
@@ -85,6 +90,7 @@ export function getDaySales(db: Db, date: string): DaySales {
       vehicleNo: r.dropoff.vehicleNo,
       productName: r.product.name,
       countUnit: r.product.countUnit,
+      slipIssued: slipped.has(r.dropoff.id),
       productId: r.product.id,
       pricingBasis: basis,
       tracksCount: r.product.tracksCount,

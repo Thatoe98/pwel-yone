@@ -150,7 +150,12 @@ export default function Sales(): React.JSX.Element {
         return (
           <div key={r.lotId} className="flex flex-col gap-3 rounded-lg border-2 border-black p-3">
             <p className="text-xl font-bold">
-              {r.merchantName} — {r.vehicleNo} — {r.productName}
+              {r.merchantName} — {r.vehicleNo} — {r.productName}{' '}
+              <span
+                className={`ml-2 rounded-full border-2 px-3 py-1 text-base ${r.slipIssued ? 'border-green-800 text-green-800' : 'border-orange-700 bg-orange-100 text-orange-800'}`}
+              >
+                {r.slipIssued ? my.sales.slipIssued : my.sales.slipNotIssued}
+              </span>
             </p>
             <p>
               {my.sales.remaining}: {r.tracksCount && `${r.openingCount} ${r.countUnit}`}{' '}
