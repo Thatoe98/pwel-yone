@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { openDb } from './db/connection'
 import { registerDropoffIpc } from './ipc/dropoffs'
 import { registerLedgerIpc } from './ipc/ledger'
+import { registerSalesIpc } from './ipc/sales'
 import { registerSlipIpc } from './ipc/slips'
 import { registerMasterdataIpc } from './ipc/masterdata'
 import { seedProducts } from './services/masterdata'
@@ -42,6 +43,7 @@ void app.whenReady().then(() => {
   registerDropoffIpc(db)
   registerSlipIpc(db)
   registerLedgerIpc(db)
+  registerSalesIpc(db)
   createWindow()
 })
 

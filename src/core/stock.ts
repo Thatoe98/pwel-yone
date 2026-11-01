@@ -1,3 +1,5 @@
+import { weightAmount } from './units'
+
 export interface Quantity {
   count: number
   weightTicals: number
@@ -8,6 +10,16 @@ export function remaining(dropped: Quantity, sold: Quantity[]): Quantity {
     count: dropped.count - sold.reduce((a, s) => a + s.count, 0),
     weightTicals: dropped.weightTicals - sold.reduce((a, s) => a + s.weightTicals, 0)
   }
+}
+
+/** Sales amount to buyers: per viss for weight goods (rounded per line), per unit for count goods. */
+export function saleAmount(
+  basis: 'weight' | 'count',
+  soldCount: number,
+  soldTicals: number,
+  price: number
+): number {
+  return basis === 'weight' ? weightAmount(price, soldTicals) : price * soldCount
 }
 
 /** Counted minus calculated; non-zero is highlighted in the UI (no loss accounting). */

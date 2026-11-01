@@ -3,7 +3,7 @@ import { computeSlip, canIssueSlip } from './slip'
 import { slipStatus, slipRemaining, merchantBalance } from './ledger'
 import { toTicals, fromTicals, weightAmount } from './units'
 import { divRoundHalfUp, commissionOf } from './money'
-import { remaining, markup, countDifference } from './stock'
+import { remaining, markup, countDifference, saleAmount } from './stock'
 
 const slip0486 = () =>
   computeSlip({
@@ -101,6 +101,11 @@ describe('stock and markup', () => {
     ])
     expect(left).toEqual({ count: 80, weightTicals: 40000 })
     expect(countDifference(80, 78)).toBe(-2)
+  })
+  it('sale amount: per viss for weight goods, per unit for count goods, rounded per line', () => {
+    expect(saleAmount('weight', 50, 25000, 6700)).toBe(1_675_000)
+    expect(saleAmount('weight', 0, 333, 1001)).toBe(3333) // 3333.33 -> 3333
+    expect(saleAmount('count', 12, 0, 2500)).toBe(30_000)
   })
   it('markup = sales minus slip goods total', () => {
     expect(markup([2_500_000, 2_600_000], 4_800_000)).toBe(300_000)

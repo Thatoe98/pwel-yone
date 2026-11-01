@@ -10,6 +10,7 @@ export type ErrorCode =
   | 'INVALID_INPUT'
   | 'DROPOFF_LOCKED'
   | 'LOT_HAS_SALES'
+  | 'SALE_BEFORE_DROPOFF'
 
 export class AppError extends Error {
   constructor(

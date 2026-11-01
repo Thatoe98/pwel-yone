@@ -105,7 +105,44 @@ export interface BusinessSettings {
   businessPhone: string
 }
 
+export interface DayLotRow {
+  lotId: number
+  dropoffId: number
+  merchantName: string
+  vehicleNo: string
+  productName: string
+  productId: number
+  pricingBasis: 'weight' | 'count'
+  tracksCount: boolean
+  tracksWeight: boolean
+  droppedCount: number
+  droppedWeightTicals: number
+  openingCount: number
+  openingWeightTicals: number
+  soldCount: number
+  soldWeightTicals: number
+  sellingPrice: number
+  countedRemaining: number | null
+  amount: number
+}
+export interface DaySales {
+  date: string
+  rows: DayLotRow[]
+  total: number
+}
+export interface DaySaleInput {
+  lotId: number
+  soldCount: number
+  soldWeightTicals: number
+  sellingPrice: number
+  countedRemaining?: number | null
+}
+
 const api = {
+  sales: {
+    day: (date: string) => call<DaySales>('sales:day', date),
+    save: (date: string, entries: DaySaleInput[]) => call<void>('sales:save', { date, entries })
+  },
   payments: {
     record: (data: { date: string; slipId: number; method: string; amount: number; voucherNo?: string; note?: string }) =>
       call<{ id: number; overpaid: boolean }>('payments:record', data),
