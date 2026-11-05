@@ -495,7 +495,7 @@ export default function Reports(): React.JSX.Element {
               <div className="mb-5">
                 <Card
                   strong
-                  label={r.balance}
+                  label={r.kindOwed}
                   value={overview.outstanding.reduce(
                     (a, o) => a + o.balance,
                     0,
