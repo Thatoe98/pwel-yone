@@ -1,4 +1,5 @@
 import type { Page } from '../App'
+import { longDateText } from '../format'
 import { my } from '../i18n/my'
 
 interface Tile {
@@ -53,7 +54,7 @@ const groups: Group[] = [
 ]
 
 export default function Home({ go }: { go: (p: Page) => void }): React.JSX.Element {
-  const date = new Date().toLocaleDateString('my-MM', { dateStyle: 'full' })
+  const date = longDateText()
   return (
     <div className="page-enter mx-auto max-w-5xl p-6">
       <header className="mb-6 flex items-baseline justify-between border-b-2 border-black pb-3">

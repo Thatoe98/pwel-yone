@@ -39,10 +39,10 @@ export function WeightInput(props: {
 }): React.JSX.Element {
   return (
     <div className="flex items-center gap-2">
-      <input className={fieldClass} inputMode="numeric" aria-label={my.dropoff.viss} value={props.viss} onChange={(e) => props.onViss(e.target.value)} />
-      <span>{my.dropoff.viss}</span>
-      <input className={fieldClass} inputMode="numeric" aria-label={my.dropoff.tical} value={props.tical} onChange={(e) => props.onTical(e.target.value)} />
-      <span>{my.dropoff.tical}</span>
+      <input className={`${fieldClass} min-w-0`} inputMode="numeric" aria-label={my.dropoff.viss} value={props.viss} onChange={(e) => props.onViss(e.target.value)} />
+      <span className="shrink-0 whitespace-nowrap">{my.dropoff.viss}</span>
+      <input className={`${fieldClass} min-w-0`} inputMode="numeric" aria-label={my.dropoff.tical} value={props.tical} onChange={(e) => props.onTical(e.target.value)} />
+      <span className="shrink-0 whitespace-nowrap">{my.dropoff.tical}</span>
     </div>
   )
 }

@@ -23,3 +23,24 @@ export function today(): string {
 export const methodText = (m: string): string => (m === 'cash' ? my.pay.cash : m)
 
 export const serialText = (n: number): string => String(n).padStart(4, '0')
+
+const WEEKDAYS = ['တနင်္ဂနွေ', 'တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓဟူး', 'ကြာသပတေး', 'သောကြာ', 'စနေ']
+const MONTHS = [
+  'ဇန်နဝါရီ',
+  'ဖေဖော်ဝါရီ',
+  'မတ်',
+  'ဧပြီ',
+  'မေ',
+  'ဇွန်',
+  'ဇူလိုင်',
+  'ဩဂုတ်',
+  'စက်တင်ဘာ',
+  'အောက်တိုဘာ',
+  'နိုဝင်ဘာ',
+  'ဒီဇင်ဘာ'
+]
+
+/** Long date in Burmese, e.g. "ကြာသပတေးနေ့ 5 နိုဝင်ဘာ 2026" (the runtime has no Burmese locale data). */
+export function longDateText(d: Date = new Date()): string {
+  return `${WEEKDAYS[d.getDay()]}နေ့ ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+}
