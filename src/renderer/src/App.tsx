@@ -57,7 +57,7 @@ export default function App(): React.JSX.Element {
   return (
     <div className="page-enter mx-auto flex min-h-screen max-w-4xl flex-col p-6">
       <button
-        className="no-print sticky top-0 z-10 mb-4 h-12 w-40 self-start rounded-lg border-2 border-black bg-white px-4 font-bold"
+        className="no-print mb-4 h-12 w-40 self-start rounded-lg border-2 border-black bg-white px-4 font-bold"
         onClick={() => {
           if (creating) {
             setCreating(null)
