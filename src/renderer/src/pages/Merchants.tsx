@@ -44,11 +44,11 @@ export default function Merchants({ onCreated }: { onCreated?: (id: number) => v
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-bold">{my.merchant.title}</h1>
-      <form onSubmit={(e) => void submit(e)} className="grid grid-cols-2 gap-4 rounded-xl border-2 border-black p-4">
+      <form onSubmit={(e) => void submit(e)} className="grid grid-cols-2 gap-4 rounded-xl border-2 border-black bg-white p-4">
         <label>
           {my.merchant.name}
           <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          {error && <span className="font-bold text-red-700">{error}</span>}
+          {error && <span className="mt-1 block font-bold text-red-700">{error}</span>}
         </label>
         <label>
           {my.merchant.town}
@@ -78,10 +78,12 @@ export default function Merchants({ onCreated }: { onCreated?: (id: number) => v
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {list.length === 0 && <p>{my.merchant.empty}</p>}
+      {list.length === 0 && (
+        <p className="rounded-xl border-2 border-dashed border-gray-400 p-6 text-center text-xl text-gray-600">{my.merchant.empty}</p>
+      )}
       <ul className="flex flex-col gap-2">
         {list.map((m) => (
-          <li key={m.id} className="flex items-center justify-between rounded-lg border-2 border-gray-400 p-3">
+          <li key={m.id} className="flex items-center justify-between rounded-xl border-2 border-gray-400 bg-white p-3">
             <span className={m.isActive ? '' : 'text-gray-500'}>
               <b>{m.name}</b> {m.town && `— ${m.town}`} {m.phone && `— ${m.phone}`}
               {!m.isActive && ` (${my.merchant.inactive})`}

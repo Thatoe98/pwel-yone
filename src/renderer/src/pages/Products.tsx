@@ -94,7 +94,7 @@ export default function Products({ onCreated }: { onCreated?: (id: number) => vo
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-bold">{my.product.title}</h1>
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 rounded-xl border-2 border-black p-4">
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 rounded-xl border-2 border-black bg-white p-4">
         <label>
           {my.product.name}
           <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -135,7 +135,7 @@ export default function Products({ onCreated }: { onCreated?: (id: number) => vo
       </form>
       <ul className="flex flex-col gap-2">
         {list.map((p) => (
-          <li key={p.id} className="flex items-center justify-between gap-3 rounded-lg border-2 border-gray-400 p-3">
+          <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl border-2 border-gray-400 bg-white p-3">
             <span className={p.isActive ? '' : 'text-gray-500'}>
               <b>{p.name}</b> ({measureText(p)})
               <br />

@@ -75,13 +75,13 @@ export default function Backup(): React.JSX.Element {
       </button>
       <p className="-mt-3">{my.backup.supportHint}</p>
 
-      {msg && <p className="text-lg font-bold text-green-800">{msg}</p>}
-      {error && <p className="text-lg font-bold text-red-700">{error}</p>}
+      {msg && <p className="rounded-lg border-2 border-green-700 bg-green-50 p-3 text-lg font-bold text-green-800">{msg}</p>}
+      {error && <p className="rounded-lg border-2 border-red-700 bg-red-50 p-3 text-lg font-bold text-red-700">{error}</p>}
 
       <h2 className="mt-4 text-2xl font-bold">{my.backup.restoreTitle}</h2>
 
       {picked?.valid ? (
-        <div className="flex flex-col gap-3 rounded-lg border-2 border-black p-4">
+        <div className="flex flex-col gap-3 rounded-xl border-4 border-red-700 bg-red-50 p-4">
           <p className="text-lg font-bold">{my.backup.confirm}</p>
           <p>
             {my.backup.backupDate}: <b>{when(picked.createdAt)}</b> ({picked.fileName})
@@ -101,10 +101,12 @@ export default function Backup(): React.JSX.Element {
             {my.backup.pick}
           </button>
           <h3 className="text-xl font-bold">{my.backup.autoList}</h3>
-          {items.length === 0 && <p>{my.backup.none}</p>}
+          {items.length === 0 && (
+            <p className="rounded-xl border-2 border-dashed border-gray-400 p-6 text-center text-xl text-gray-600">{my.backup.none}</p>
+          )}
           <ul className="flex flex-col gap-2">
             {items.map((b) => (
-              <li key={b.name} className="flex items-center justify-between gap-3 rounded-lg border-2 border-gray-400 p-3">
+              <li key={b.name} className="flex items-center justify-between gap-3 rounded-xl border-2 border-gray-400 bg-white p-3">
                 <span>
                   {when(b.createdAt)} — {mb(b.size)}
                 </span>

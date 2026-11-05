@@ -53,9 +53,11 @@ export default function SlipsIssued({ go }: { go: Go }): React.JSX.Element {
           </option>
         ))}
       </select>
-      {rows.length === 0 && <p>{my.slip.issuedEmpty}</p>}
+      {rows.length === 0 && (
+        <p className="rounded-xl border-2 border-dashed border-gray-400 p-6 text-center text-xl text-gray-600">{my.slip.issuedEmpty}</p>
+      )}
       {rows.map((r) => (
-        <div key={r.id} className="flex flex-col gap-3 rounded-xl border-2 border-black p-4">
+        <div key={r.id} className="flex flex-col gap-3 rounded-xl border-2 border-black bg-white p-4">
           <div className={`flex flex-wrap items-baseline justify-between gap-2 text-xl ${r.voided ? 'text-gray-500 line-through' : ''}`}>
             <span>
               <b>{serialText(r.serialNo)}</b> — {r.merchantName} ({my.slip.seq} {r.merchantSeq}) — {r.date}
@@ -71,7 +73,12 @@ export default function SlipsIssued({ go }: { go: Go }): React.JSX.Element {
             </p>
           ) : (
             <p>
-              {my.cashBook[r.status]} — {my.slip.paidSoFar}: <b>{kyat(r.paid)}</b> {my.slip.kyat}
+              <span
+                className={`mr-2 rounded-full border-2 px-3 py-1 text-base font-bold ${r.status === 'paid' ? 'border-green-800 bg-green-50 text-green-800' : r.status === 'unpaid' ? 'border-orange-700 bg-orange-100 text-orange-800' : 'border-blue-800 bg-blue-50 text-blue-800'}`}
+              >
+                {my.cashBook[r.status]}
+              </span>
+              {my.slip.paidSoFar}: <b>{kyat(r.paid)}</b> {my.slip.kyat}
             </p>
           )}
           {!r.voided && voidingId !== r.id && (

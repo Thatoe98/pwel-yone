@@ -17,7 +17,11 @@ export const my = {
     merchants: 'ကုန်သည်များ',
     products: 'ကုန်ပစ္စည်းများ',
     settings: 'ဆိုင်အချက်အလက်',
-    closeDay: 'စာရင်းပိတ်မည်'
+    closeDay: 'စာရင်းပိတ်မည်',
+    groupDaily: 'နေ့စဉ်အလုပ်',
+    groupMoney: 'ငွေကြေး',
+    groupRecords: 'မှတ်တမ်းများ',
+    groupSystem: 'စနစ်'
   },
   merchant: {
     title: 'ကုန်သည်များ',
@@ -202,7 +206,8 @@ export const my = {
     none: 'မှတ်တမ်း မရှိပါ',
     print: 'ပုံနှိပ်မည်',
     printedAt: 'ပုံနှိပ်သည့်အချိန်',
-    remaining: 'ကျန်ရှိ'
+    remaining: 'ကျန်ရှိ',
+    rows: 'ကြောင်း'
   },
   backup: {
     title: 'အရန်သိမ်းခြင်း',

@@ -45,7 +45,12 @@ export default function CloseDay(): React.JSX.Element {
         {my.closeDay.date}
         <input type="date" className={fieldClass} value={date} onChange={(e) => { setDate(e.target.value); setMsg('') }} />
       </label>
-      <p className="text-xl font-bold">{isClosed ? my.closeDay.isClosed : my.closeDay.isOpen}</p>
+      <p
+        className={`rounded-xl border-2 p-4 text-xl font-bold ${isClosed ? 'border-gray-700 bg-gray-200' : 'border-green-700 bg-green-50 text-green-900'}`}
+      >
+        {isClosed ? '🔒 ' : '🔓 '}
+        {isClosed ? my.closeDay.isClosed : my.closeDay.isOpen}
+      </p>
 
       {pending ? (
         <div className="flex flex-col gap-3 rounded-lg border-2 border-black p-4">
@@ -70,14 +75,16 @@ export default function CloseDay(): React.JSX.Element {
         </button>
       )}
 
-      {error && <p className="text-lg font-bold text-red-700">{error}</p>}
-      {msg && <p className="text-lg font-bold text-green-800">{msg}</p>}
+      {error && <p className="rounded-lg border-2 border-red-700 bg-red-50 p-3 text-lg font-bold text-red-700">{error}</p>}
+      {msg && <p className="rounded-lg border-2 border-green-700 bg-green-50 p-3 text-lg font-bold text-green-800">{msg}</p>}
 
       <h2 className="text-xl font-bold">{my.closeDay.closedDays}</h2>
       {closed.length === 0 && <p>{my.closeDay.none}</p>}
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-wrap gap-2">
         {closed.map((d) => (
-          <li key={d}>{d}</li>
+          <li key={d} className="rounded-lg border-2 border-gray-400 bg-white px-3 py-1">
+            {d}
+          </li>
         ))}
       </ul>
     </div>

@@ -86,7 +86,7 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
   return (
     <form onKeyDown={enterAsTab} onSubmit={(e) => void issue(e)} className="flex flex-col gap-5">
       <h1 className="text-3xl font-bold">{my.slip.title}</h1>
-      <div className="grid grid-cols-2 gap-2 rounded-xl border-2 border-black p-4">
+      <div className="grid grid-cols-2 gap-2 rounded-xl border-2 border-black bg-white p-4">
         <span>{my.slip.merchantName}: <b>{draft.merchantName}</b></span>
         <span>{my.slip.town}: <b>{draft.merchantTown}</b></span>
         <span>{my.slip.date}: <b>{draft.date}</b></span>
@@ -124,20 +124,20 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
       </table>
 
       <div className="grid grid-cols-2 gap-8">
-        <div className="flex flex-col gap-3 rounded-xl border-2 border-black p-4">
+        <div className="flex flex-col gap-3 rounded-xl border-2 border-black bg-white p-4">
           {feeInput(my.slip.carFee, car, setCar)}
           {feeInput(my.slip.workerFee, worker, setWorker)}
           {feeInput(my.slip.miscFee, misc, setMisc)}
           {row(`${my.slip.commission} ${draft.commissionBp / 100}%`, totals.commission)}
         </div>
-        <div className="flex flex-col gap-3 rounded-xl border-2 border-black p-4">
+        <div className="flex flex-col gap-3 rounded-xl border-2 border-black bg-white p-4">
           {row(my.slip.goodsTotal, totals.goodsTotal)}
           {row(my.slip.deductions, totals.deductions)}
           {row(my.slip.net, totals.net, true)}
         </div>
       </div>
 
-      {error && <p className="text-lg font-bold text-red-700">{error}</p>}
+      {error && <p className="rounded-lg border-2 border-red-700 bg-red-50 p-3 text-lg font-bold text-red-700">{error}</p>}
       <button type="submit" className="h-14 rounded-xl bg-black text-xl font-bold text-white">
         {my.slip.issue}
       </button>

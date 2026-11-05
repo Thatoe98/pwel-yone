@@ -99,7 +99,7 @@ export default function Dropoff({ draft, setDraft, onCreate }: Props): React.JSX
       </div>
 
       {lines.map((l, i) => (
-        <div key={i} className="grid grid-cols-2 gap-4 rounded-xl border-2 border-black p-4">
+        <div key={i} className="grid grid-cols-2 gap-4 rounded-xl border-2 border-l-8 border-black bg-white p-4">
           <label className="col-span-2">
             {my.dropoff.product}
             <select className={fieldClass} value={l.productId} onChange={(e) => (e.target.value === NEW ? onCreate({ kind: 'product', line: i }) : setLine(i, { productId: e.target.value }))}>
@@ -151,11 +151,13 @@ export default function Dropoff({ draft, setDraft, onCreate }: Props): React.JSX
         </label>
       </div>
 
-      {error && <p className="text-lg font-bold text-red-700">{error}</p>}
-      {done && <p className="text-lg font-bold text-green-800">{my.dropoff.saved}</p>}
-      <button type="submit" className="h-14 rounded-xl bg-black text-xl font-bold text-white">
-        {my.save}
-      </button>
+      {error && <p className="rounded-lg border-2 border-red-700 bg-red-50 p-3 text-lg font-bold text-red-700">{error}</p>}
+      {done && <p className="rounded-lg border-2 border-green-700 bg-green-50 p-3 text-lg font-bold text-green-800">{my.dropoff.saved}</p>}
+      <div className="sticky bottom-0 -mx-2 border-t-2 border-black bg-stone-50 p-3">
+        <button type="submit" className="h-14 w-full rounded-xl bg-black text-xl font-bold text-white">
+          {my.save}
+        </button>
+      </div>
     </form>
   )
 }

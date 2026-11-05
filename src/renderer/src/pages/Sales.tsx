@@ -115,7 +115,9 @@ export default function Sales(): React.JSX.Element {
         <input type="date" className={fieldClass} value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
 
-      {rows.length === 0 && <p className="text-xl">{my.sales.none}</p>}
+      {rows.length === 0 && (
+        <p className="rounded-xl border-2 border-dashed border-gray-400 p-6 text-center text-xl text-gray-600">{my.sales.none}</p>
+      )}
 
       {products.length > 0 && (
         <div className="rounded-lg border-2 border-black p-3">
@@ -148,7 +150,7 @@ export default function Sales(): React.JSX.Element {
         const diff = counted !== null && Number.isFinite(counted) ? counted - calcCount : 0
         const over = calcCount < 0 || calcWeight < 0
         return (
-          <div key={r.lotId} className="flex flex-col gap-3 rounded-lg border-2 border-black p-3">
+          <div key={r.lotId} className="flex flex-col gap-3 rounded-xl border-2 border-l-8 border-black bg-white p-4">
             <p className="text-xl font-bold">
               {r.merchantName} — {r.vehicleNo} — {r.productName}{' '}
               <span
@@ -200,17 +202,17 @@ export default function Sales(): React.JSX.Element {
         )
       })}
 
+      {error && <p className="rounded-lg border-2 border-red-700 bg-red-50 p-3 text-lg font-bold text-red-700">{error}</p>}
+      {saved && <p className="rounded-lg border-2 border-green-700 bg-green-50 p-3 text-lg font-bold text-green-800">{my.sales.saved}</p>}
       {rows.length > 0 && (
-        <p className="text-right text-2xl font-bold">
-          {my.sales.dayTotal}: {kyat(total)}
-        </p>
-      )}
-      {error && <p className="text-lg font-bold text-red-700">{error}</p>}
-      {saved && <p className="text-lg font-bold text-green-800">{my.sales.saved}</p>}
-      {rows.length > 0 && (
-        <button type="submit" className="h-14 rounded-xl bg-black text-xl font-bold text-white">
-          {my.save}
-        </button>
+        <div className="sticky bottom-0 -mx-2 flex items-center gap-4 border-t-2 border-black bg-stone-50 p-3">
+          <p className="flex-1 text-2xl font-bold">
+            {my.sales.dayTotal}: {kyat(total)}
+          </p>
+          <button type="submit" className="h-14 w-56 rounded-xl bg-black text-xl font-bold text-white">
+            {my.save}
+          </button>
+        </div>
       )}
     </form>
   )

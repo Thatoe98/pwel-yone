@@ -82,13 +82,15 @@ export default function Pay(): React.JSX.Element {
 
       {merchantId && (
         <>
-          <p className="text-xl">
+          <p className="rounded-xl border-2 border-black bg-black p-4 text-2xl text-white">
             {my.pay.balance}: <b>{kyat(balance ?? 0)}</b>
           </p>
           <h2 className="text-xl font-bold">{my.pay.slipsToPay}</h2>
-          {slips.length === 0 && <p>{my.pay.none}</p>}
+          {slips.length === 0 && (
+            <p className="rounded-xl border-2 border-dashed border-gray-400 p-6 text-center text-xl text-gray-600">{my.pay.none}</p>
+          )}
           {slips.map((s) => (
-            <label key={s.slipId} className="flex items-center gap-3 rounded-lg border-2 border-black p-3">
+            <label key={s.slipId} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-black p-3 ${String(s.slipId) === slipId ? 'bg-blue-50 ring-4 ring-blue-700' : 'bg-white'}`}>
               <input type="radio" className="h-6 w-6" name="slip" checked={String(s.slipId) === slipId} onChange={() => setSlipId(String(s.slipId))} />
               <span>
                 {my.pay.slip} {serialText(s.serialNo)} — {s.date} {s.vehicleNo && `— ${s.vehicleNo}`} — {my.pay.remaining}:{' '}
@@ -130,13 +132,15 @@ export default function Pay(): React.JSX.Element {
         </div>
       )}
 
-      {overpaid && <p className="text-lg font-bold text-orange-700">{my.pay.overpaid}</p>}
-      {error && <p className="text-lg font-bold text-red-700">{error}</p>}
-      {done && <p className="text-lg font-bold text-green-800">{my.pay.saved}</p>}
+      {overpaid && <p className="rounded-lg border-2 border-orange-700 bg-orange-50 p-3 text-lg font-bold text-orange-700">{my.pay.overpaid}</p>}
+      {error && <p className="rounded-lg border-2 border-red-700 bg-red-50 p-3 text-lg font-bold text-red-700">{error}</p>}
+      {done && <p className="rounded-lg border-2 border-green-700 bg-green-50 p-3 text-lg font-bold text-green-800">{my.pay.saved}</p>}
       {slips.length > 0 && (
-        <button type="submit" className="h-14 rounded-xl bg-black text-xl font-bold text-white">
-          {my.pay.save}
-        </button>
+        <div className="sticky bottom-0 -mx-2 border-t-2 border-black bg-stone-50 p-3">
+          <button type="submit" className="h-14 w-full rounded-xl bg-black text-xl font-bold text-white">
+            {my.pay.save}
+          </button>
+        </div>
       )}
     </form>
   )

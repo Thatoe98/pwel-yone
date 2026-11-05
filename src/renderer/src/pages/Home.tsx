@@ -4,47 +4,83 @@ import { my } from '../i18n/my'
 interface Tile {
   label: string
   icon: string
-  page?: Page
+  page: Page
 }
 
-const tiles: Tile[] = [
-  { label: my.home.dropoff, icon: '🚚', page: 'dropoff' },
-  { label: my.home.dailySales, icon: '🧾', page: 'sales' },
-  { label: my.home.slips, icon: '📄', page: 'slips' },
-  { label: my.home.pay, icon: '💵', page: 'pay' },
-  { label: my.home.cashBook, icon: '📒', page: 'cashBook' },
-  { label: my.home.reports, icon: '📊', page: 'reports' },
-  { label: my.home.closeDay, icon: '🔒', page: 'closeDay' },
-  { label: my.home.backup, icon: '💾', page: 'backup' },
-  { label: my.home.merchants, icon: '👥', page: 'merchants' },
-  { label: my.home.products, icon: '📦', page: 'products' },
-  { label: my.home.settings, icon: '⚙️', page: 'settings' }
+interface Group {
+  title: string
+  accent: string
+  tiles: Tile[]
+}
+
+// daily work first, money second, records and system last
+const groups: Group[] = [
+  {
+    title: my.home.groupDaily,
+    accent: 'border-l-blue-700',
+    tiles: [
+      { label: my.home.dropoff, icon: '🚚', page: 'dropoff' },
+      { label: my.home.dailySales, icon: '🧾', page: 'sales' },
+      { label: my.home.slips, icon: '📄', page: 'slips' }
+    ]
+  },
+  {
+    title: my.home.groupMoney,
+    accent: 'border-l-green-700',
+    tiles: [
+      { label: my.home.pay, icon: '💵', page: 'pay' },
+      { label: my.home.cashBook, icon: '📒', page: 'cashBook' },
+      { label: my.home.reports, icon: '📊', page: 'reports' }
+    ]
+  },
+  {
+    title: my.home.groupRecords,
+    accent: 'border-l-amber-600',
+    tiles: [
+      { label: my.home.merchants, icon: '👥', page: 'merchants' },
+      { label: my.home.products, icon: '📦', page: 'products' },
+      { label: my.home.closeDay, icon: '🔒', page: 'closeDay' }
+    ]
+  },
+  {
+    title: my.home.groupSystem,
+    accent: 'border-l-gray-600',
+    tiles: [
+      { label: my.home.backup, icon: '💾', page: 'backup' },
+      { label: my.home.settings, icon: '⚙️', page: 'settings' }
+    ]
+  }
 ]
 
 export default function Home({ go }: { go: (p: Page) => void }): React.JSX.Element {
   const date = new Date().toLocaleDateString('my-MM', { dateStyle: 'full' })
   return (
-    <div className="mx-auto max-w-5xl p-6">
-      <header className="mb-6 flex items-baseline justify-between">
+    <div className="page-enter mx-auto max-w-5xl p-6">
+      <header className="mb-6 flex items-baseline justify-between border-b-2 border-black pb-3">
         <h1 className="text-3xl font-bold">{my.appName}</h1>
         <p className="text-xl">
           {my.today} — {date}
         </p>
       </header>
-      <div className="grid grid-cols-3 gap-6">
-        {tiles.map((t) => (
-          <button
-            key={t.label}
-            disabled={!t.page}
-            title={t.page ? undefined : my.comingSoon}
-            onClick={() => t.page && go(t.page)}
-            className="flex h-40 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-black bg-white text-xl font-bold enabled:hover:bg-gray-100 disabled:border-gray-400 disabled:text-gray-500"
-          >
-            <span className="text-5xl" aria-hidden>
-              {t.icon}
-            </span>
-            {t.label}
-          </button>
+      <div className="flex flex-col gap-6">
+        {groups.map((g) => (
+          <section key={g.title}>
+            <h2 className="mb-2 text-lg font-bold text-gray-700">{g.title}</h2>
+            <div className="grid grid-cols-3 gap-5">
+              {g.tiles.map((t) => (
+                <button
+                  key={t.label}
+                  onClick={() => go(t.page)}
+                  className={`flex h-32 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-l-8 border-black bg-white text-xl font-bold hover:bg-gray-100 ${g.accent}`}
+                >
+                  <span className="text-5xl" aria-hidden>
+                    {t.icon}
+                  </span>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </section>
         ))}
       </div>
     </div>

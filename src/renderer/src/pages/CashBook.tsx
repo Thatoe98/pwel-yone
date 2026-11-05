@@ -4,7 +4,7 @@ import { fieldClass } from '../components/form'
 import { kyat, methodText, serialText } from '../format'
 import { my } from '../i18n/my'
 
-const cell = 'border border-black p-1'
+const cell = 'border border-black p-1.5'
 
 export default function CashBook(): React.JSX.Element {
   const [merchants, setMerchants] = useState<{ merchantId: number; name: string }[]>([])
@@ -41,6 +41,18 @@ export default function CashBook(): React.JSX.Element {
           <input type="date" className={fieldClass} value={to} onChange={(e) => setTo(e.target.value)} />
           {my.cashBook.to}
         </div>
+        {!book && (
+          <p className="rounded-xl border-2 border-dashed border-gray-400 p-6 text-center text-xl text-gray-600">
+            {my.pay.chooseMerchant}
+          </p>
+        )}
+        {book && (
+          <div
+            className={`rounded-xl border-2 border-black p-4 text-2xl font-bold ${book.balance > 0 ? 'bg-black text-white' : 'bg-green-50 text-green-900'}`}
+          >
+            {my.cashBook.balance}: {kyat(book.balance)} {my.slip.kyat}
+          </div>
+        )}
         {book && (
           <button className="h-14 rounded-xl bg-black text-xl font-bold text-white" onClick={() => window.print()}>
             {my.slip.print}
@@ -70,7 +82,7 @@ export default function CashBook(): React.JSX.Element {
               <thead>
                 <tr>
                   {[my.pay.date, my.cashBook.slipNo, my.slip.vehicleNo, my.pay.amount].map((h) => (
-                    <th key={h} className={cell}>
+                    <th key={h} className={`${cell} bg-gray-200`}>
                       {h}
                     </th>
                   ))}
@@ -105,7 +117,7 @@ export default function CashBook(): React.JSX.Element {
               <thead>
                 <tr>
                   {[my.pay.date, my.cashBook.voucherNo, my.cashBook.form, my.pay.amount].map((h) => (
-                    <th key={h} className={cell}>
+                    <th key={h} className={`${cell} bg-gray-200`}>
                       {h}
                     </th>
                   ))}

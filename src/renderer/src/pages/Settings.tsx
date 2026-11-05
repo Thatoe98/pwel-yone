@@ -35,7 +35,7 @@ export default function Settings(): React.JSX.Element {
         {my.settings.phone}
         <input className={fieldClass} value={s.businessPhone} onChange={(e) => set({ businessPhone: e.target.value })} />
       </label>
-      {saved && <p className="text-lg font-bold text-green-800">{my.settings.saved}</p>}
+      {saved && <p className="rounded-lg border-2 border-green-700 bg-green-50 p-3 text-lg font-bold text-green-800">{my.settings.saved}</p>}
       <button type="submit" className="h-14 rounded-xl bg-black text-xl font-bold text-white">
         {my.save}
       </button>
