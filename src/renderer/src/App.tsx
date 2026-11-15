@@ -56,6 +56,7 @@ export default function App(): React.JSX.Element {
   }
   const { page, id } = route
   if (page === 'home') return <Home go={go} />
+  if (page === 'guide') return <Guide go={go} />
   return (
     <div className="page-enter mx-auto flex min-h-screen max-w-4xl flex-col p-6">
       <button
@@ -92,7 +93,6 @@ export default function App(): React.JSX.Element {
       {page === 'reports' && <Reports />}
       {page === 'closeDay' && <CloseDay />}
       {page === 'backup' && <Backup />}
-      {page === 'guide' && <Guide go={go} />}
     </div>
   )
 }
