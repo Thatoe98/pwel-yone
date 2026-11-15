@@ -3,6 +3,7 @@ import { emptyDraft, type Creating, type DropoffDraft } from './dropoffDraft'
 import { my } from './i18n/my'
 import CashBook from './pages/CashBook'
 import Dropoff from './pages/Dropoff'
+import Guide, { guideSeen } from './pages/Guide'
 import Home from './pages/Home'
 import Merchants from './pages/Merchants'
 import Pay from './pages/Pay'
@@ -33,10 +34,11 @@ export type Page =
   | 'reports'
   | 'closeDay'
   | 'backup'
+  | 'guide'
 export type Go = (p: Page, id?: number) => void
 
 export default function App(): React.JSX.Element {
-  const [route, setRoute] = useState<{ page: Page; id?: number }>({ page: 'home' })
+  const [route, setRoute] = useState<{ page: Page; id?: number }>({ page: guideSeen() ? 'home' : 'guide' })
   const [draft, setDraft] = useState<DropoffDraft>(emptyDraft)
   const [creating, setCreating] = useState<Creating>(null)
   const go: Go = (page, id) => setRoute({ page, id })
@@ -90,6 +92,7 @@ export default function App(): React.JSX.Element {
       {page === 'reports' && <Reports />}
       {page === 'closeDay' && <CloseDay />}
       {page === 'backup' && <Backup />}
+      {page === 'guide' && <Guide go={go} />}
     </div>
   )
 }
