@@ -19,3 +19,6 @@ export function nextRoundText(prev: string): string {
   const out = burmese ? [...next].map((c) => String.fromCharCode(BURMESE_ZERO + Number(c))).join('') : next
   return head + out + tail
 }
+
+/** What to show as ပါတ်စဉ်: the typed round, else the slip's automatic per-merchant number. */
+export const roundLabel = (typed: string, slipSeq?: number): string => typed || (slipSeq === undefined ? '' : String(slipSeq))

@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { merchantBalance, slipRemaining, slipStatus, type SlipStatus } from '../../core/ledger'
+import { roundLabel } from '../../core/round'
 import type { Db } from '../db/connection'
 import { dropoffs, merchants, payments, slips } from '../db/schema'
 import { getSetting, setSetting } from './common'
@@ -10,6 +11,7 @@ export interface CashBookSlip {
   date: string
   serialNo: number
   merchantSeq: number
+  roundNo: string
   vehicleNo: string
   net: number
   paid: number
@@ -54,7 +56,7 @@ export function getCashBook(db: Db, merchantId: number, range: { from?: string; 
   const inRange = (d: string): boolean => (!range.from || d >= range.from) && (!range.to || d <= range.to)
 
   const slipRows = db
-    .select({ slip: slips, vehicleNo: dropoffs.vehicleNo })
+    .select({ slip: slips, vehicleNo: dropoffs.vehicleNo, roundNo: dropoffs.roundNo })
     .from(slips)
     .innerJoin(dropoffs, eq(dropoffs.id, slips.dropoffId))
     .where(eq(slips.merchantId, merchantId))
@@ -74,7 +76,7 @@ export function getCashBook(db: Db, merchantId: number, range: { from?: string; 
     paidBySlip.set(p.slipId, [...(paidBySlip.get(p.slipId) ?? []), p.amount])
   }
 
-  const allSlips: CashBookSlip[] = slipRows.map(({ slip, vehicleNo }) => {
+  const allSlips: CashBookSlip[] = slipRows.map(({ slip, vehicleNo, roundNo }) => {
     const net = getSlipTotals(db, slip.id).net
     const paidList = paidBySlip.get(slip.id) ?? []
     return {
@@ -82,6 +84,7 @@ export function getCashBook(db: Db, merchantId: number, range: { from?: string; 
       date: slip.date,
       serialNo: slip.serialNo,
       merchantSeq: slip.merchantSeq,
+      roundNo: roundLabel(roundNo, slip.merchantSeq),
       vehicleNo,
       net,
       paid: paidList.reduce((a, b) => a + b, 0),

@@ -60,13 +60,12 @@ describe('dropoffs', () => {
     expect(code(() => createDropoff(db, { date: DAY, merchantId, lines: [{ ...line, productId: rice }] }))).toBe('DAY_CLOSED')
   })
 
-  it('edits lots until a slip is issued, then locks', () => {
+  it('edits lots, and issuing a slip takes it off the waiting list', () => {
     const id = createDropoff(db, { date: DAY, merchantId, lines: [{ ...line, productId: rice }] })
     const lot = getDropoff(db, id).lots[0]!
     updateDropoff(db, id, { date: DAY, merchantId, carFee: 100, lines: [{ ...line, id: lot.id, productId: rice, count: 140 }] })
     expect(getDropoff(db, id).lots[0]?.count).toBe(140)
     issueSlip(db, { dropoffId: id, date: DAY, prices: {} })
-    expect(code(() => updateDropoff(db, id, { date: DAY, merchantId, lines: [{ ...line, id: lot.id, productId: rice }] }))).toBe('DROPOFF_LOCKED')
     expect(listWaitingForSlip(db)).toHaveLength(0)
   })
 

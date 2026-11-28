@@ -1,11 +1,12 @@
 import { and, eq } from 'drizzle-orm'
 import { divRoundHalfUp } from '../../core/money'
-import { markup, saleAmount } from '../../core/stock'
+import { markup, remaining, saleAmount } from '../../core/stock'
 import { TICALS_PER_VISS } from '../../core/units'
 import type { Db } from '../db/connection'
-import { dropoffs, lots, merchants, payments, products, sales, slips } from '../db/schema'
+import { dropoffs, lots, merchants, payments, products, sales, slips, stockAdjustments } from '../db/schema'
 import { businessHeader, listBalances } from './cashbook'
 import { getSlipTotals } from './slips'
+import { adjustmentQuantity, soldQuantity } from './stock'
 
 export interface ReportSaleRow {
   date: string
@@ -215,6 +216,7 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
 
   // profit per drop-off: slips issued in range; sales counted up to the end of the range
   const profits: DropoffProfit[] = []
+  const adjustments = db.select().from(stockAdjustments).all()
   for (const r of slipRows) {
     if (!inRange(r.slip.date)) continue
     const lotIds = db.select({ id: lots.id }).from(lots).where(eq(lots.dropoffId, r.slip.dropoffId)).all()
@@ -226,11 +228,12 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
     const t = getSlipTotals(db, r.slip.id)
     const dropLots = lotRows.filter((l) => l.lot.dropoffId === r.slip.dropoffId)
     const soldOut = dropLots.every((l) => {
-      const ls = mine.filter((s) => s.lot.id === l.lot.id)
-      return (
-        l.lot.count - ls.reduce((a, s) => a + s.sale.soldCount, 0) <= 0 &&
-        l.lot.weightTicals - ls.reduce((a, s) => a + s.sale.soldWeightTicals, 0) <= 0
+      const left = remaining(
+        l.lot,
+        mine.filter((s) => s.lot.id === l.lot.id).map((s) => soldQuantity(s.sale)),
+        adjustments.filter((a) => a.lotId === l.lot.id && a.date <= to).map(adjustmentQuantity)
       )
+      return left.count <= 0 && left.weightTicals <= 0
     })
     const mk = markup(amounts, t.goodsTotal)
     profits.push({
@@ -313,16 +316,20 @@ export function getOverview(db: Db, asOf: string): Overview {
     .filter((r) => r.dropoff.date <= asOf)
   const allSales = db.select().from(sales).all().filter((s) => s.date <= asOf)
 
+  const adjustments = db.select().from(stockAdjustments).all().filter((a) => a.date <= asOf)
+
   const remainOf = (lotId: number, count: number, ticals: number) => {
-    const s = allSales.filter((x) => x.lotId === lotId)
-    return {
-      count: count - s.reduce((a, x) => a + x.soldCount, 0),
-      ticals: ticals - s.reduce((a, x) => a + x.soldWeightTicals, 0)
-    }
+    const left = remaining(
+      { count, weightTicals: ticals },
+      allSales.filter((x) => x.lotId === lotId).map(soldQuantity),
+      adjustments.filter((x) => x.lotId === lotId).map(adjustmentQuantity)
+    )
+    return { count: left.count, ticals: left.weightTicals }
   }
 
   const stock: StockRow[] = []
   for (const r of lotRows) {
+    if (r.lot.hidden || !r.product.isActive) continue
     const rem = remainOf(r.lot.id, r.lot.count, r.lot.weightTicals)
     if (rem.count <= 0 && rem.ticals <= 0) continue
     stock.push({

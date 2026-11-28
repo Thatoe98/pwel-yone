@@ -1,9 +1,10 @@
 import { and, eq } from 'drizzle-orm'
-import { saleAmount } from '../../core/stock'
+import { remaining, saleAmount } from '../../core/stock'
 import type { Db } from '../db/connection'
-import { dropoffs, lots, merchants, products, sales, slips } from '../db/schema'
+import { dropoffs, lots, merchants, products, sales, slips, stockAdjustments } from '../db/schema'
 import { assertDayOpen, audit } from './common'
 import { AppError } from './errors'
+import { adjustmentQuantity, soldQuantity } from './stock'
 
 export interface DaySaleInput {
   lotId: number
@@ -28,7 +29,7 @@ export interface DayLotRow {
   productId: number
   droppedCount: number
   droppedWeightTicals: number
-  /** remaining before this day's entry (all other days' sales subtracted) */
+  /** remaining before this day's entry: earlier sales, and stock changes up to this day */
   openingCount: number
   openingWeightTicals: number
   soldCount: number
@@ -49,6 +50,7 @@ const isNonNegInt = (n: number): boolean => Number.isInteger(n) && n >= 0
 /**
  * Lots to show for a day: every lot dropped off on or before that date that still has stock
  * (by count or weight) before this day's entry, plus any lot that already has a sale on this day.
+ * Hidden lots and hidden products only appear on days that already have a sale.
  * Sales on later days are ignored so an old day can still be viewed correctly.
  */
 export function getDaySales(db: Db, date: string): DaySales {
@@ -67,6 +69,7 @@ export function getDaySales(db: Db, date: string): DaySales {
     .filter((r) => r.dropoff.date <= date)
 
   const allSales = db.select().from(sales).all()
+  const allAdjustments = db.select().from(stockAdjustments).all()
   const slipped = new Set(
     db.select({ d: slips.dropoffId }).from(slips).where(eq(slips.voided, false)).all().map((s) => s.d)
   )
@@ -75,10 +78,12 @@ export function getDaySales(db: Db, date: string): DaySales {
     const mine = allSales.filter((s) => s.lotId === r.lot.id)
     const today = mine.find((s) => s.date === date)
     const before = mine.filter((s) => s.date < date)
-    const openingCount = r.lot.count - before.reduce((a, s) => a + s.soldCount, 0)
-    const openingWeightTicals = r.lot.weightTicals - before.reduce((a, s) => a + s.soldWeightTicals, 0)
+    const changes = allAdjustments.filter((a) => a.lotId === r.lot.id && a.date <= date)
+    const opening = remaining(r.lot, before.map(soldQuantity), changes.map(adjustmentQuantity))
+    const { count: openingCount, weightTicals: openingWeightTicals } = opening
     const hasStock = openingCount > 0 || openingWeightTicals > 0
-    if (!hasStock && !today) continue
+    const visible = hasStock && !r.lot.hidden && r.product.isActive
+    if (!visible && !today) continue
     const basis = r.product.tracksWeight ? 'weight' : 'count'
     const soldCount = today?.soldCount ?? 0
     const soldWeightTicals = today?.soldWeightTicals ?? 0

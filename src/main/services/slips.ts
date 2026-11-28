@@ -1,5 +1,6 @@
 import { and, desc, eq, max } from 'drizzle-orm'
 import { slipStatus, type SlipStatus } from '../../core/ledger'
+import { roundLabel } from '../../core/round'
 import { computeSlip, type SlipTotals } from '../../core/slip'
 import type { Db } from '../db/connection'
 import { dropoffs, lots, merchants, payments, products, slipLines, slips } from '../db/schema'
@@ -11,6 +12,8 @@ export interface IssueSlipInput {
   date: string
   /** price per lot (per viss for weight goods, per unit for count-only goods) */
   prices: Record<number, number>
+  /** flat line amount per lot; null = calculate; missing = the drop-off's value */
+  amounts?: Record<number, number | null>
   /** default to the drop-off's / merchant's values */
   carFee?: number
   workerFee?: number
@@ -68,7 +71,12 @@ export function issueSlip(db: Db, input: IssueSlipInput): number {
 
     for (const lot of dropLots) {
       const price = (input.prices[lot.id] ?? lot.merchantPrice) as number
-      tx.insert(slipLines).values({ slipId: slip.id, lotId: lot.id, price }).run()
+      const typed = input.amounts?.[lot.id]
+      const amountOverride = typed === undefined ? lot.amountOverride : typed
+      if (amountOverride !== null && (!Number.isInteger(amountOverride) || amountOverride < 0)) {
+        throw new AppError('INVALID_AMOUNT', `lot ${lot.id}`)
+      }
+      tx.insert(slipLines).values({ slipId: slip.id, lotId: lot.id, price, amountOverride }).run()
     }
     audit(tx, 'issue_slip', 'slip', slip.id, `serial ${serialNo}`)
     return slip.id
@@ -98,7 +106,7 @@ export function getSlipTotals(tx: Tx, slipId: number): SlipTotals {
   const slip = tx.select().from(slips).where(eq(slips.id, slipId)).get()
   if (!slip) throw new AppError('NOT_FOUND', 'slip')
   const rows = tx
-    .select({ price: slipLines.price, count: lots.count, weightTicals: lots.weightTicals, tracksWeight: products.tracksWeight })
+    .select({ price: slipLines.price, amountOverride: slipLines.amountOverride, count: lots.count, weightTicals: lots.weightTicals, tracksWeight: products.tracksWeight })
     .from(slipLines)
     .innerJoin(lots, eq(lots.id, slipLines.lotId))
     .innerJoin(products, eq(products.id, lots.productId))
@@ -109,7 +117,8 @@ export function getSlipTotals(tx: Tx, slipId: number): SlipTotals {
       pricingBasis: r.tracksWeight ? 'weight' : 'count',
       count: r.count,
       weightTicals: r.weightTicals,
-      price: r.price
+      price: r.price,
+      amountOverride: r.amountOverride
     })),
     carFee: slip.carFee,
     workerFee: slip.workerFee,
@@ -157,7 +166,7 @@ export function getSlipView(db: Db, slipId: number) {
     businessPhone: getSetting(db, 'business_phone', '')
   }
   return {
-    slip,
+    slip: { ...slip, roundNo: roundLabel(dropoff?.roundNo ?? '', slip.merchantSeq) },
     merchantName: merchant?.name ?? '',
     merchantTown: merchant?.town ?? '',
     vehicleNo: dropoff?.vehicleNo ?? '',
@@ -180,7 +189,8 @@ export function getSlipDraft(db: Db, dropoffId: number) {
       tracksWeight: products.tracksWeight,
       count: lots.count,
       weightTicals: lots.weightTicals,
-      merchantPrice: lots.merchantPrice
+      merchantPrice: lots.merchantPrice,
+      amountOverride: lots.amountOverride
     })
     .from(lots)
     .innerJoin(products, eq(products.id, lots.productId))
@@ -192,6 +202,7 @@ export function getSlipDraft(db: Db, dropoffId: number) {
     merchantName: merchant?.name ?? '',
     merchantTown: merchant?.town ?? '',
     vehicleNo: dropoff.vehicleNo,
+    roundNo: dropoff.roundNo,
     carFee: dropoff.carFee,
     workerFee: dropoff.workerFee,
     miscFee: dropoff.miscFee,
@@ -217,6 +228,7 @@ export interface SlipListRow {
   id: number
   serialNo: number
   merchantSeq: number
+  roundNo: string
   date: string
   merchantId: number
   merchantName: string
@@ -239,6 +251,7 @@ export function listSlips(db: Db, opts: { merchantId?: number } = {}): SlipListR
       merchantId: slips.merchantId,
       merchantName: merchants.name,
       vehicleNo: dropoffs.vehicleNo,
+      roundNo: dropoffs.roundNo,
       voided: slips.voided,
       voidReason: slips.voidReason
     })
@@ -258,6 +271,7 @@ export function listSlips(db: Db, opts: { merchantId?: number } = {}): SlipListR
       .map((p) => p.amount)
     return {
       ...r,
+      roundNo: roundLabel(r.roundNo, r.merchantSeq),
       net,
       paid: pays.reduce((a, b) => a + b, 0),
       status: slipStatus(net, pays)
