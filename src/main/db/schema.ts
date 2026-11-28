@@ -33,6 +33,8 @@ export const dropoffs = sqliteTable(
     date: date('date'),
     merchantId: integer('merchant_id').notNull().references(() => merchants.id),
     vehicleNo: text('vehicle_no').notNull().default(''),
+    /** ပါတ်စဉ်: the merchant's delivery round, free text such as "No. 1" */
+    roundNo: text('round_no').notNull().default(''),
     carFee: integer('car_fee').notNull().default(0),
     workerFee: integer('worker_fee').notNull().default(0),
     miscFee: integer('misc_fee').notNull().default(0)
@@ -49,7 +51,11 @@ export const lots = sqliteTable(
     count: integer('count').notNull().default(0),
     weightTicals: integer('weight_ticals').notNull().default(0),
     /** merchant price per viss (weight goods) or per unit (count-only); null until known */
-    merchantPrice: integer('merchant_price')
+    merchantPrice: integer('merchant_price'),
+    /** flat line amount replacing price x quantity; null = calculated */
+    amountOverride: integer('amount_override'),
+    /** hidden from daily sales and stock lists */
+    hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false)
   },
   (t) => [index('lots_dropoff_idx').on(t.dropoffId)]
 )
@@ -66,6 +72,20 @@ export const sales = sqliteTable(
     countedRemaining: integer('counted_remaining')
   },
   (t) => [index('sales_lot_idx').on(t.lotId), index('sales_date_idx').on(t.date)]
+)
+
+/** Stock that changed without a sale. Remaining stock stays derived from records. */
+export const stockAdjustments = sqliteTable(
+  'stock_adjustments',
+  {
+    id: id(),
+    lotId: integer('lot_id').notNull().references(() => lots.id),
+    date: date('date'),
+    countDelta: integer('count_delta').notNull().default(0),
+    weightDeltaTicals: integer('weight_delta_ticals').notNull().default(0),
+    note: text('note').notNull().default('')
+  },
+  (t) => [index('stock_adjustments_lot_idx').on(t.lotId)]
 )
 
 export const slips = sqliteTable(
@@ -97,7 +117,8 @@ export const slipLines = sqliteTable(
     id: id(),
     slipId: integer('slip_id').notNull().references(() => slips.id),
     lotId: integer('lot_id').notNull().references(() => lots.id),
-    price: integer('price').notNull()
+    price: integer('price').notNull(),
+    amountOverride: integer('amount_override')
   },
   (t) => [index('slip_lines_slip_idx').on(t.slipId)]
 )

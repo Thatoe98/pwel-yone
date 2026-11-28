@@ -7,6 +7,8 @@ export interface SlipLineInput {
   count: number
   weightTicals: number
   price: number
+  /** flat amount agreed with the merchant (e.g. a discount); null/undefined = price x quantity */
+  amountOverride?: number | null
 }
 
 export interface SlipInput {
@@ -26,6 +28,7 @@ export interface SlipTotals {
 }
 
 export function lineAmount(l: SlipLineInput): number {
+  if (l.amountOverride != null) return l.amountOverride
   return l.pricingBasis === 'weight' ? weightAmount(l.price, l.weightTicals) : l.price * l.count
 }
 

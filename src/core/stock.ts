@@ -5,10 +5,12 @@ export interface Quantity {
   weightTicals: number
 }
 
-export function remaining(dropped: Quantity, sold: Quantity[]): Quantity {
+/** What is left of a lot: dropped off, minus sales, plus signed stock adjustments (no-sale changes). */
+export function remaining(dropped: Quantity, sold: Quantity[], adjustments: Quantity[] = []): Quantity {
+  const sum = (xs: Quantity[], k: keyof Quantity): number => xs.reduce((a, x) => a + x[k], 0)
   return {
-    count: dropped.count - sold.reduce((a, s) => a + s.count, 0),
-    weightTicals: dropped.weightTicals - sold.reduce((a, s) => a + s.weightTicals, 0)
+    count: dropped.count - sum(sold, 'count') + sum(adjustments, 'count'),
+    weightTicals: dropped.weightTicals - sum(sold, 'weightTicals') + sum(adjustments, 'weightTicals')
   }
 }
 
