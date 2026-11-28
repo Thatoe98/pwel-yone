@@ -8,6 +8,7 @@ import { registerLedgerIpc } from './ipc/ledger'
 import { registerReportsIpc } from './ipc/reports'
 import { registerSalesIpc } from './ipc/sales'
 import { registerSlipIpc } from './ipc/slips'
+import { registerStockIpc } from './ipc/stock'
 import { registerMasterdataIpc } from './ipc/masterdata'
 import { seedDemo } from './seed'
 import { seedProducts } from './services/masterdata'
@@ -58,6 +59,7 @@ void app.whenReady().then(() => {
   registerMasterdataIpc(db)
   registerDropoffIpc(db)
   registerSlipIpc(db)
+  registerStockIpc(db)
   registerLedgerIpc(db)
   registerSalesIpc(db)
   registerReportsIpc(db, () => autoBackup(paths))

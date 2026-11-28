@@ -9,6 +9,7 @@ const issueInput = z.object({
   dropoffId: z.number().int().positive(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   prices: z.record(z.string(), int),
+  amounts: z.record(z.string(), int.nullable()).optional(),
   carFee: int.optional(),
   workerFee: int.optional(),
   miscFee: int.optional(),
@@ -22,10 +23,10 @@ export function registerSlipIpc(db: Db): void {
   ipcMain.handle('slips:view', (_e, raw) => wrap(() => getSlipView(db, id.parse(raw))))
   ipcMain.handle('slips:issue', (_e, raw) =>
     wrap(() => {
-      const { prices, ...rest } = issueInput.parse(raw)
-      const numeric: Record<number, number> = {}
-      for (const [k, v] of Object.entries(prices)) numeric[Number(k)] = v
-      return issueSlip(db, { ...rest, prices: numeric })
+      const { prices, amounts, ...rest } = issueInput.parse(raw)
+      const byLot = <T>(r: Record<string, T>): Record<number, T> =>
+        Object.fromEntries(Object.entries(r).map(([k, v]) => [Number(k), v]))
+      return issueSlip(db, { ...rest, prices: byLot(prices), amounts: byLot(amounts ?? {}) })
     })
   )
   ipcMain.handle('slips:list', (_e, raw) =>

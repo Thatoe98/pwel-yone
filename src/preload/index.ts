@@ -27,10 +27,40 @@ export interface DropoffInput {
   date: string
   merchantId: number
   vehicleNo?: string
+  roundNo?: string
   carFee?: number
   workerFee?: number
   miscFee?: number
-  lines: { productId: number; count: number; weightTicals: number; merchantPrice?: number | null }[]
+  lines: {
+    id?: number
+    productId: number
+    count: number
+    weightTicals: number
+    merchantPrice?: number | null
+    amountOverride?: number | null
+  }[]
+}
+export type { DropoffListLot, DropoffListRow, UpdateDropoffResult } from '../main/services/dropoffs'
+import type { DropoffListRow, UpdateDropoffResult } from '../main/services/dropoffs'
+
+export interface DropoffRecord {
+  id: number
+  date: string
+  merchantId: number
+  vehicleNo: string
+  roundNo: string
+  carFee: number
+  workerFee: number
+  miscFee: number
+  hasSlip: boolean
+  lots: {
+    id: number
+    productId: number
+    count: number
+    weightTicals: number
+    merchantPrice: number | null
+    amountOverride: number | null
+  }[]
 }
 
 export interface SlipDraft {
@@ -39,6 +69,7 @@ export interface SlipDraft {
   merchantName: string
   merchantTown: string
   vehicleNo: string
+  roundNo: string
   carFee: number
   workerFee: number
   miscFee: number
@@ -51,10 +82,11 @@ export interface SlipDraft {
     count: number
     weightTicals: number
     merchantPrice: number | null
+    amountOverride: number | null
   }[]
 }
 export interface SlipView {
-  slip: { id: number; serialNo: number; merchantSeq: number; date: string; voided: boolean; voidReason: string | null }
+  slip: { id: number; serialNo: number; merchantSeq: number; roundNo: string; date: string; voided: boolean; voidReason: string | null }
   merchantName: string
   merchantTown: string
   vehicleNo: string
@@ -66,6 +98,7 @@ export interface SlipListRow {
   id: number
   serialNo: number
   merchantSeq: number
+  roundNo: string
   date: string
   merchantId: number
   merchantName: string
@@ -89,6 +122,7 @@ export interface CashBookSlip {
   date: string
   serialNo: number
   merchantSeq: number
+  roundNo: string
   vehicleNo: string
   net: number
   paid: number
@@ -206,6 +240,7 @@ const api = {
       dropoffId: number
       date: string
       prices: Record<number, number>
+      amounts?: Record<number, number | null>
       carFee: number
       workerFee: number
       miscFee: number
@@ -215,7 +250,18 @@ const api = {
   },
   dropoffs: {
     create: (data: DropoffInput) => call<number>('dropoffs:create', data),
+    update: (id: number, data: DropoffInput) => call<UpdateDropoffResult>('dropoffs:update', { id, data }),
+    delete: (id: number) => call<void>('dropoffs:delete', id),
+    get: (id: number) => call<DropoffRecord>('dropoffs:get', id),
+    list: (opts?: { query?: string; roundNo?: string }) => call<DropoffListRow[]>('dropoffs:list', opts),
+    nextRound: (merchantId: number) => call<string>('dropoffs:nextRound', merchantId),
     waitingForSlip: () => call<{ id: number }[]>('dropoffs:waitingForSlip')
+  },
+  stock: {
+    adjust: (data: { lotId: number; date: string; count: number; weightTicals: number; note?: string }) =>
+      call<void>('stock:adjust', data),
+    setHidden: (lotId: number, hidden: boolean) => call<void>('stock:setHidden', { lotId, hidden }),
+    deleteLot: (lotId: number) => call<void>('stock:deleteLot', lotId)
   },
   merchants: {
     list: (opts?: { query?: string; includeInactive?: boolean }) => call<Merchant[]>('merchants:list', opts),
