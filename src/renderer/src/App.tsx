@@ -41,7 +41,11 @@ export default function App(): React.JSX.Element {
   const [route, setRoute] = useState<{ page: Page; id?: number }>({ page: guideSeen() ? 'home' : 'guide' })
   const [draft, setDraft] = useState<DropoffDraft>(emptyDraft)
   const [creating, setCreating] = useState<Creating>(null)
-  const go: Go = (page, id) => setRoute({ page, id })
+  const go: Go = (page, id) => {
+    // leaving an unsaved edit drops it, so the next visit starts a new drop-off
+    if (page === 'home' && draft.id !== undefined) setDraft(emptyDraft())
+    setRoute({ page, id })
+  }
 
   // the drop-off form sent the user here to add a merchant/product: fill the field and go back
   const created = (kind: 'merchant' | 'product') => (newId: number): void => {
@@ -72,6 +76,7 @@ export default function App(): React.JSX.Element {
       </button>
       {page === 'dropoff' && (
         <Dropoff
+          go={go}
           draft={draft}
           setDraft={setDraft}
           onCreate={(c) => {

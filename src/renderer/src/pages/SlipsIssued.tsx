@@ -60,7 +60,7 @@ export default function SlipsIssued({ go }: { go: Go }): React.JSX.Element {
         <div key={r.id} className="flex flex-col gap-3 rounded-xl border-2 border-black bg-white p-4">
           <div className={`flex flex-wrap items-baseline justify-between gap-2 text-xl ${r.voided ? 'text-gray-500 line-through' : ''}`}>
             <span>
-              <b>{serialText(r.serialNo)}</b> — {r.merchantName} ({my.slip.seq} {r.merchantSeq}) — {r.date}
+              <b>{serialText(r.serialNo)}</b> — {r.merchantName} ({my.slip.seq} {r.roundNo}) — {r.date}
               {r.vehicleNo && ` — ${r.vehicleNo}`}
             </span>
             <span>

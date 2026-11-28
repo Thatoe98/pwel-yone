@@ -20,7 +20,7 @@ function Sheet({ v, copy }: { v: SlipView; copy: string }): React.JSX.Element {
       </header>
       <div className="mb-2 grid grid-cols-2 gap-1">
         <span>{my.slip.serial}: <b>{serialText(slip.serialNo)}</b></span>
-        <span>{my.slip.seq}: <b>{slip.merchantSeq}</b></span>
+        <span>{my.slip.seq}: <b>{slip.roundNo}</b></span>
         <span>{my.slip.merchantName}: <b>{v.merchantName}</b></span>
         <span>{my.slip.town}: <b>{v.merchantTown}</b></span>
         <span>{my.slip.date}: <b>{slip.date}</b></span>

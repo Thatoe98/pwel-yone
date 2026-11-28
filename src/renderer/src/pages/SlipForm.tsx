@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { computeSlip } from '../../../core/slip'
+import { computeSlip, lineAmount } from '../../../core/slip'
 import type { SlipDraft } from '../../../preload'
 import type { Go } from '../App'
-import { enterAsTab, errorMessage, fieldClass, toInt } from '../components/form'
+import { AmountInput, amountValue, enterAsTab, errorMessage, fieldClass, toInt } from '../components/form'
 import { kyat, weightText } from '../format'
 import { my } from '../i18n/my'
 
@@ -11,6 +11,7 @@ const calc = 'h-12 w-48 rounded-lg bg-gray-200 px-3 py-3 text-right font-bold'
 export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go }): React.JSX.Element {
   const [draft, setDraft] = useState<SlipDraft | null>(null)
   const [prices, setPrices] = useState<string[]>([])
+  const [amounts, setAmounts] = useState<(string | null)[]>([])
   const [car, setCar] = useState('0')
   const [worker, setWorker] = useState('0')
   const [misc, setMisc] = useState('0')
@@ -20,6 +21,7 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
     void window.api.slips.draft(dropoffId).then((d) => {
       setDraft(d)
       setPrices(d.lots.map((l) => (l.merchantPrice != null ? String(l.merchantPrice) : '')))
+      setAmounts(d.lots.map((l) => (l.amountOverride != null ? String(l.amountOverride) : null)))
       setCar(String(d.carFee))
       setWorker(String(d.workerFee))
       setMisc(String(d.miscFee))
@@ -31,13 +33,17 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
     const n = toInt(s)
     return Number.isNaN(n) ? 0 : n
   }
+  const lines = draft.lots.map((l, i) => ({
+    pricingBasis: l.tracksWeight ? ('weight' as const) : ('count' as const),
+    count: l.count,
+    weightTicals: l.weightTicals,
+    price: num(prices[i] ?? '')
+  }))
   const totals = computeSlip({
-    lines: draft.lots.map((l, i) => ({
-      pricingBasis: l.tracksWeight ? 'weight' : 'count',
-      count: l.count,
-      weightTicals: l.weightTicals,
-      price: num(prices[i] ?? '')
-    })),
+    lines: lines.map((l, i) => {
+      const flat = amountValue(amounts[i] ?? null)
+      return { ...l, amountOverride: flat === null || Number.isNaN(flat) ? null : flat }
+    }),
     carFee: num(car),
     workerFee: num(worker),
     miscFee: num(misc),
@@ -50,15 +56,21 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
     const values = prices.map(toInt)
     if (values.some((v) => Number.isNaN(v) || v <= 0)) return setError(my.slip.priceRequired)
     const fees = [toInt(car), toInt(worker), toInt(misc)]
-    if (fees.some(Number.isNaN)) return setError(my.errors.INVALID_INPUT)
+    const flats = draft.lots.map((_, i) => amountValue(amounts[i] ?? null))
+    if ([...fees, ...flats.map((a) => a ?? 0)].some(Number.isNaN)) return setError(my.errors.INVALID_INPUT)
     setError('')
     const map: Record<number, number> = {}
-    draft.lots.forEach((l, i) => (map[l.lotId] = values[i] as number))
+    const flatMap: Record<number, number | null> = {}
+    draft.lots.forEach((l, i) => {
+      map[l.lotId] = values[i] as number
+      flatMap[l.lotId] = flats[i] ?? null
+    })
     try {
       const slipId = await window.api.slips.issue({
         dropoffId,
         date: draft.date,
         prices: map,
+        amounts: flatMap,
         carFee: fees[0] as number,
         workerFee: fees[1] as number,
         miscFee: fees[2] as number,
@@ -91,6 +103,7 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
         <span>{my.slip.town}: <b>{draft.merchantTown}</b></span>
         <span>{my.slip.date}: <b>{draft.date}</b></span>
         <span>{my.slip.vehicleNo}: <b>{draft.vehicleNo}</b></span>
+        {draft.roundNo && <span>{my.slip.seq}: <b>{draft.roundNo}</b></span>}
       </div>
 
       <table className="w-full border-collapse">
@@ -117,7 +130,13 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
                   onChange={(e) => setPrices((ps) => ps.map((p, j) => (j === i ? e.target.value : p)))}
                 />
               </td>
-              <td className="p-2 text-right font-bold">{kyat(totals.lineAmounts[i] ?? 0)}</td>
+              <td className="w-72 p-2">
+                <AmountInput
+                  calculated={lineAmount(lines[i] as (typeof lines)[number])}
+                  value={amounts[i] ?? null}
+                  onChange={(v) => setAmounts((as) => as.map((a, j) => (j === i ? v : a)))}
+                />
+              </td>
             </tr>
           ))}
         </tbody>

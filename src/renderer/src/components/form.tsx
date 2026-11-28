@@ -1,3 +1,4 @@
+import { kyat } from '../format'
 import { my } from '../i18n/my'
 
 export const fieldClass = 'h-12 w-full rounded-lg border-2 border-black px-3'
@@ -46,3 +47,38 @@ export function WeightInput(props: {
     </div>
   )
 }
+
+/**
+ * သင့်ငွေ box: shows price x quantity (grey) until a different amount is typed, which then
+ * stays as a flat amount (white) until ပြန်တွက်မည် is pressed. value null = calculated.
+ */
+export function AmountInput(props: {
+  calculated: number
+  value: string | null
+  onChange: (v: string | null) => void
+}): React.JSX.Element {
+  const { calculated, value, onChange } = props
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        className={`${fieldClass} min-w-0 text-right font-bold ${value === null ? 'bg-gray-200' : 'bg-white'}`}
+        inputMode="numeric"
+        aria-label={my.slip.amount}
+        value={value ?? kyat(calculated)}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => {
+          if (value !== null && (value.trim() === '' || toInt(value) === calculated)) onChange(null)
+        }}
+      />
+      {value !== null && (
+        <button type="button" className="h-12 shrink-0 whitespace-nowrap rounded-lg border-2 border-black px-3 font-bold" onClick={() => onChange(null)}>
+          {my.slip.recalc}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** The stored override for an amount box: null when calculated, NaN when not a number. */
+export const amountValue = (v: string | null): number | null => (v === null || v.trim() === '' ? null : toInt(v))
