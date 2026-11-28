@@ -5,6 +5,7 @@ import { createMerchant, listProducts } from './services/masterdata'
 import { recordPayment } from './services/payments'
 import { saveDaySales } from './services/sales'
 import { issueSlip } from './services/slips'
+import { adjustRemaining } from './services/stock'
 
 /** Local YYYY-MM-DD, `back` days before today. */
 function day(back: number): string {
@@ -36,7 +37,7 @@ export function seedDemo(db: Db): boolean {
 
   // 1) Rice counted in bags: 150 bags @ 32,000 = 4,800,000 (same totals as paper slip 0486) — fully sold, partly paid
   const d1 = createDropoff(db, {
-    date: day(6), merchantId: maung, vehicleNo: '5A/1234', carFee: 187500, workerFee: 7500,
+    date: day(6), merchantId: maung, vehicleNo: '5A/1234', roundNo: 'No. 1', carFee: 187500, workerFee: 7500,
     lines: [{ productId: rice, count: 150, weightTicals: 0, merchantPrice: 32000 }]
   })
   const lot1 = getDropoff(db, d1).lots[0]!.id
@@ -48,17 +49,19 @@ export function seedDemo(db: Db): boolean {
 
   // 2) Cooking oil in viss — partly sold, slip issued, unpaid
   const d2 = createDropoff(db, {
-    date: day(4), merchantId: thida, vehicleNo: '8B/7788', carFee: 90000, workerFee: 4000,
-    lines: [{ productId: oil, count: 0, weightTicals: 40000, merchantPrice: 5200 }]
+    date: day(4), merchantId: thida, vehicleNo: '8B/7788', roundNo: 'No. 1', carFee: 90000, workerFee: 4000,
+    lines: [{ productId: oil, count: 0, weightTicals: 40000, merchantPrice: 5200, amountOverride: 2050000 }] // flat discount
   })
   const lot2 = getDropoff(db, d2).lots[0]!.id
   saveDaySales(db, day(3), [{ lotId: lot2, soldCount: 0, soldWeightTicals: 15000, sellingPrice: 5400 }])
   saveDaySales(db, day(2), [{ lotId: lot2, soldCount: 0, soldWeightTicals: 10000, sellingPrice: 5450 }])
   issueSlip(db, { dropoffId: d2, date: day(2), prices: {} })
+  // counted today: one viss less than calculated
+  adjustRemaining(db, { lotId: lot2, date: day(0), count: 0, weightTicals: 14900, note: 'ပြန်ရေတွက်ချက်' })
 
   // 3) Mixed drop-off: rice + onion — one slip, fully paid by two payments
   const d3 = createDropoff(db, {
-    date: day(3), merchantId: kyaw, vehicleNo: '2C/9090', carFee: 120000, miscFee: 5000,
+    date: day(3), merchantId: kyaw, vehicleNo: '2C/9090', roundNo: 'No. 1', carFee: 120000, miscFee: 5000,
     lines: [
       { productId: rice, count: 80, weightTicals: 0, merchantPrice: 31500 },
       { productId: onion, count: 0, weightTicals: 30000, merchantPrice: 2100 }
@@ -74,7 +77,7 @@ export function seedDemo(db: Db): boolean {
 
   // 4) Arrived today: nothing sold, no slip yet
   createDropoff(db, {
-    date: day(0), merchantId: maung, vehicleNo: '5A/4321', carFee: 60000,
+    date: day(0), merchantId: maung, vehicleNo: '5A/4321', roundNo: 'No. 2', carFee: 60000,
     lines: [{ productId: rice, count: 40, weightTicals: 0, merchantPrice: 32500 }]
   })
   return true
