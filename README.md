@@ -120,12 +120,7 @@ src/
   main/       Electron main process: database, IPC handlers, services
   preload/    typed bridge between the two processes
   renderer/   React interface
-docs/PRD.md   product requirements and business rules
 ```
-
-## Documentation
-
-The [product requirements document](docs/PRD.md) records the workflow, glossary, calculations and decisions behind the app.
 
 ## License
 
