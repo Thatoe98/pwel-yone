@@ -260,10 +260,10 @@ export default function SlipForm({ dropoffId, go }: { dropoffId: number; go: Go 
           {feeInput(my.slip.workerFee, worker, setWorker)}
           {feeInput(my.slip.miscFee, misc, setMisc)}
           {row(rates.size === 1 ? `${my.slip.commission} ${[...rates][0]! / 100}%` : my.slip.commission, totals.commission)}
+          <div className="border-t-2 border-black pt-3">{row(my.slip.deductions, totals.deductions, true)}</div>
         </div>
-        <div className="flex flex-col gap-3 rounded-xl border-2 border-black bg-white p-4">
+        <div className="flex flex-col gap-3 self-end rounded-xl border-2 border-black bg-white p-4">
           {row(my.slip.goodsTotal, totals.goodsTotal)}
-          {row(my.slip.deductions, totals.deductions)}
           {row(my.slip.net, totals.net, true)}
         </div>
       </div>

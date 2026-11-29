@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Merchant, SlipListRow } from '../../../preload'
 import type { Go } from '../App'
 import { errorMessage } from '../components/form'
+import { PaymentNotes } from '../components/PaymentNotes'
 import { kyat, serialText } from '../format'
 import { my } from '../i18n/my'
 
@@ -81,6 +82,7 @@ export default function SlipsIssued({ go }: { go: Go }): React.JSX.Element {
               {my.slip.paidSoFar}: <b>{kyat(r.paid)}</b> {my.slip.kyat}
             </p>
           )}
+          <PaymentNotes notes={r.paymentNotes} />
           {!r.voided && voidingId !== r.id && (
             <div className="flex gap-3">
               <button

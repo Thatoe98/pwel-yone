@@ -73,7 +73,7 @@ export function seedDemo(db: Db): boolean {
   })))
   const s3 = issueSlip(db, { dropoffId: d3, date: day(1), prices: {} })
   recordPayment(db, { date: day(1), slipId: s3, method: 'cash', amount: 1500000 })
-  recordPayment(db, { date: day(0), slipId: s3, method: 'KBZ', amount: 3000000 })
+  recordPayment(db, { date: day(0), slipId: s3, method: 'KBZ', amount: 3000000, note: 'ဦးအောင် မှ ဒေါ်သီတာ အကောင့်သို့ လွှဲ' })
 
   // 5) Onion priced in three parts, rice at 3% commission, voucher left blank
   const d5 = createDropoff(db, {
@@ -92,7 +92,7 @@ export function seedDemo(db: Db): boolean {
       { lotId: riceLot!.id, commissionBp: 300, parts: [{ count: 20, weightTicals: 0, price: 31000 }] }
     ]
   })
-  recordPayment(db, { date: day(0), slipId: s5, method: 'cash', amount: 1000000 })
+  recordPayment(db, { date: day(0), slipId: s5, method: 'cash', amount: 1000000, note: 'ဒေါ်သီတာ၏ သား လာယူ' })
 
   // 4) Arrived today: nothing sold, no slip yet
   createDropoff(db, {

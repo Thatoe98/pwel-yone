@@ -1,11 +1,12 @@
 import { and, eq } from 'drizzle-orm'
 import { divRoundHalfUp } from '../../core/money'
+import type { PaymentNote } from '../../core/ledger'
 import { markup, remaining, saleAmount } from '../../core/stock'
 import { TICALS_PER_VISS } from '../../core/units'
 import type { Db } from '../db/connection'
 import { dropoffs, lots, merchants, payments, products, sales, slips, stockAdjustments } from '../db/schema'
 import { businessHeader, listBalances } from './cashbook'
-import { getSlipTotals } from './slips'
+import { getSlipTotals, slipPaymentNotes } from './slips'
 import { adjustmentQuantity, soldQuantity } from './stock'
 
 export interface ReportSaleRow {
@@ -27,6 +28,7 @@ export interface ReportSlipRow {
   commission: number
   fees: number
   net: number
+  paymentNotes: PaymentNote[]
 }
 export interface ReportPaymentRow {
   date: string
@@ -34,6 +36,7 @@ export interface ReportPaymentRow {
   voucherNo: string
   method: string
   amount: number
+  note: string
 }
 export interface ProductSummary {
   productName: string
@@ -64,6 +67,7 @@ export interface DropoffProfit {
   commission: number
   profit: number
   soldOut: boolean
+  paymentNotes: PaymentNote[]
 }
 export interface RangeReport {
   header: { businessName: string; businessAddress: string; businessPhone: string }
@@ -137,7 +141,8 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
         goodsTotal: t.goodsTotal,
         commission: t.commission,
         fees: r.slip.carFee + r.slip.workerFee + r.slip.miscFee,
-        net: t.net
+        net: t.net,
+        paymentNotes: slipPaymentNotes(db, r.slip.id)
       }
     })
     .sort((a, b) => a.serialNo - b.serialNo)
@@ -155,7 +160,8 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
       merchantName: r.merchantName,
       voucherNo: r.p.voucherNo,
       method: r.p.method,
-      amount: r.p.amount
+      amount: r.p.amount,
+      note: r.p.note
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.voucherNo.localeCompare(b.voucherNo))
 
@@ -246,7 +252,8 @@ export function getRangeReport(db: Db, from: string, to: string): RangeReport {
       markup: mk,
       commission: t.commission,
       profit: mk + t.commission,
-      soldOut
+      soldOut,
+      paymentNotes: slipPaymentNotes(db, r.slip.id)
     })
   }
   profits.sort((a, b) => a.serialNo - b.serialNo)

@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react'
 import type { SlipView } from '../../../preload'
+import { PaymentNotes } from '../components/PaymentNotes'
 import { kyat, serialText, weightText } from '../format'
 import { my } from '../i18n/my'
 
 /** One slip sheet: A5, no selling price or markup anywhere. */
 function Sheet({ v, copy }: { v: SlipView; copy: string }): React.JSX.Element {
   const { slip, totals } = v
-  const fees = totals.deductions - totals.commission
   // different percentages per item get their own column; one shared percentage stays in the deductions box
   const perItem = v.uniformCommissionBp === null
   const headers = [my.slip.product, my.slip.count, my.slip.weight, my.slip.price, my.slip.amount]
   if (perItem) headers.push(my.slip.commission)
+  const costs: [string, number][] = [
+    [my.slip.carFee, slip.carFee],
+    [my.slip.workerFee, slip.workerFee],
+    [my.slip.miscFee, slip.miscFee],
+    [perItem ? my.slip.commission : `${my.slip.commission} ${(v.uniformCommissionBp as number) / 100}%`, totals.commission]
+  ]
   return (
     <section className="slip-sheet border-2 border-black p-4 text-base">
       <header className="mb-2 text-center">
@@ -58,15 +64,23 @@ function Sheet({ v, copy }: { v: SlipView; copy: string }): React.JSX.Element {
       </table>
       <div className="mt-2 grid grid-cols-2 gap-4">
         <div className="border border-black p-2">
-          <div>{my.slip.carFee}/{my.slip.workerFee}/{my.slip.miscFee}: <b>{kyat(fees)}</b></div>
-          <div>{my.slip.commission}{v.uniformCommissionBp !== null && ` ${v.uniformCommissionBp / 100}%`}: <b>{kyat(totals.commission)}</b></div>
+          {costs.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-2">
+              <span>{label}</span>
+              <b>{kyat(value)}</b>
+            </div>
+          ))}
+          <div className="mt-1 flex justify-between gap-2 border-t border-black pt-1 font-bold">
+            <span>{my.slip.deductions}</span>
+            <span>{kyat(totals.deductions)}</span>
+          </div>
         </div>
-        <div className="border border-black p-2">
+        <div className="self-end border border-black p-2">
           <div>{my.slip.goodsTotal}: <b>{kyat(totals.goodsTotal)}</b></div>
-          <div>{my.slip.deductions}: <b>{kyat(totals.deductions)}</b></div>
           <div className="text-lg">{my.slip.net}: <b>{kyat(totals.net)}</b> {my.slip.kyat}</div>
         </div>
       </div>
+      <PaymentNotes notes={v.paymentNotes} />
       <div className="mt-6">{my.slip.signature} ____________</div>
     </section>
   )

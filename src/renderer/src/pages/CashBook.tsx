@@ -156,7 +156,7 @@ export default function CashBook(): React.JSX.Element {
               <caption className="mb-1 text-left font-bold">{my.cashBook.paymentsSide}</caption>
               <thead>
                 <tr>
-                  {[my.pay.date, my.cashBook.voucherNo, my.cashBook.form, my.pay.amount].map((h) => (
+                  {[my.pay.date, my.cashBook.voucherNo, my.cashBook.form, my.pay.note, my.pay.amount].map((h) => (
                     <th key={h} className={`${cell} bg-gray-200`}>
                       {h}
                     </th>
@@ -169,13 +169,14 @@ export default function CashBook(): React.JSX.Element {
                     <td className={cell}>{p.date}</td>
                     <td className={cell}>{p.voucherNo}</td>
                     <td className={cell}>{methodText(p.method)}</td>
+                    <td className={`${cell} break-words`}>{p.note}</td>
                     <td className={`${cell} text-right`}>{kyat(p.amount)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="font-bold">
-                  <td className={cell} colSpan={3}>
+                  <td className={cell} colSpan={4}>
                     {my.cashBook.total}
                   </td>
                   <td className={`${cell} text-right`}>{kyat(book.paymentsTotal)}</td>

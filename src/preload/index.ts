@@ -68,6 +68,9 @@ export interface DropoffRecord {
 export type { IssueSlipInput, SlipItemInput, SlipLineView } from '../main/services/slips'
 import type { IssueSlipInput, SlipLineView } from '../main/services/slips'
 
+export type { PaymentNote } from '../core/ledger'
+import type { PaymentNote } from '../core/ledger'
+
 export interface SlipDraft {
   dropoffId: number
   date: string
@@ -92,13 +95,14 @@ export interface SlipDraft {
   }[]
 }
 export interface SlipView {
-  slip: { id: number; serialNo: number; merchantSeq: number; roundNo: string; date: string; voided: boolean; voidReason: string | null }
+  slip: { id: number; serialNo: number; merchantSeq: number; roundNo: string; date: string; carFee: number; workerFee: number; miscFee: number; voided: boolean; voidReason: string | null }
   merchantName: string
   merchantTown: string
   vehicleNo: string
   lines: SlipLineView[]
   uniformCommissionBp: number | null
   totals: { goodsTotal: number; commission: number; deductions: number; net: number }
+  paymentNotes: PaymentNote[]
   header: { businessName: string; businessAddress: string; businessPhone: string }
 }
 export interface SlipListRow {
@@ -115,6 +119,7 @@ export interface SlipListRow {
   status: SlipStatus
   voided: boolean
   voidReason: string | null
+  paymentNotes: PaymentNote[]
 }
 export interface WaitingDropoff {
   id: number
@@ -136,6 +141,7 @@ export interface CashBookSlip {
   remaining: number
   status: SlipStatus
   voided: boolean
+  paymentNotes: PaymentNote[]
 }
 export interface CashBookPayment {
   paymentId: number
@@ -143,6 +149,7 @@ export interface CashBookPayment {
   voucherNo: string
   method: string
   amount: number
+  note: string
   slipId: number
   slipSerialNo: number
   voided: boolean

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { merchantBalance, slipRemaining, slipStatus, type SlipStatus } from '../../core/ledger'
+import { merchantBalance, paymentNotes, slipRemaining, slipStatus, type PaymentNote, type SlipStatus } from '../../core/ledger'
 import { roundLabel } from '../../core/round'
 import type { Db } from '../db/connection'
 import { dropoffs, merchants, payments, slips } from '../db/schema'
@@ -18,6 +18,7 @@ export interface CashBookSlip {
   remaining: number
   status: SlipStatus
   voided: boolean
+  paymentNotes: PaymentNote[]
 }
 
 export interface CashBookPayment {
@@ -26,6 +27,7 @@ export interface CashBookPayment {
   voucherNo: string
   method: string
   amount: number
+  note: string
   slipId: number
   slipSerialNo: number
   voided: boolean
@@ -91,7 +93,8 @@ export function getCashBook(db: Db, merchantId: number, range: { from?: string; 
       paid: paidList.reduce((a, b) => a + b, 0),
       remaining: slipRemaining(net, paidList),
       status: slipStatus(net, paidList),
-      voided: slip.voided
+      voided: slip.voided,
+      paymentNotes: paymentNotes(payRows.map((r) => r.p).filter((p) => p.slipId === slip.id))
     }
   })
   const allPayments: CashBookPayment[] = payRows.map(({ p, serialNo }) => ({
@@ -100,6 +103,7 @@ export function getCashBook(db: Db, merchantId: number, range: { from?: string; 
     voucherNo: p.voucherNo,
     method: p.method,
     amount: p.amount,
+    note: p.note,
     slipId: p.slipId,
     slipSerialNo: serialNo,
     voided: p.voided

@@ -35,7 +35,7 @@ export function recordPayment(db: Db, input: PaymentInput): { id: number; overpa
         voucherNo: input.voucherNo?.trim() ?? '',
         method: input.method,
         amount: input.amount,
-        note: input.note ?? ''
+        note: input.note?.trim() ?? ''
       })
       .returning({ id: payments.id })
       .get()

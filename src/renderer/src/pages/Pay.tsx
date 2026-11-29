@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CashBookSlip } from '../../../preload'
 import { enterAsTab, errorMessage, fieldClass, toInt } from '../components/form'
+import { PaymentNotes } from '../components/PaymentNotes'
 import { kyat, methodText, serialText, today } from '../format'
 import { my } from '../i18n/my'
 
@@ -95,6 +96,7 @@ export default function Pay(): React.JSX.Element {
               <span>
                 {my.cashBook.slipNo} <b>{serialText(s.serialNo)}</b> — {my.slip.seq} <b>{s.roundNo}</b> — {s.date} {s.vehicleNo && `— ${s.vehicleNo}`} — {my.pay.remaining}:{' '}
                 <b>{kyat(s.remaining)}</b> ({my.cashBook[s.status]})
+                <PaymentNotes notes={s.paymentNotes} />
               </span>
             </label>
           ))}

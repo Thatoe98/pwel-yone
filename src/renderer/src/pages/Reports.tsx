@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Overview, RangeReport } from "../../../preload";
 import { fieldClass } from "../components/form";
+import { PaymentNotes } from "../components/PaymentNotes";
 import {
   kyat,
   methodText,
@@ -336,9 +337,10 @@ export default function Reports(): React.JSX.Element {
                   r.commission,
                   r.fees,
                   r.net,
+                  my.pay.note,
                 ]}
               >
-                {range.slips.length === 0 && <Empty cols={7} />}
+                {range.slips.length === 0 && <Empty cols={8} />}
                 {range.slips.map((s) => (
                   <tr key={s.serialNo}>
                     <td className={cell}>{serialText(s.serialNo)}</td>
@@ -348,6 +350,9 @@ export default function Reports(): React.JSX.Element {
                     <td className={num}>{kyat(s.commission)}</td>
                     <td className={num}>{kyat(s.fees)}</td>
                     <td className={num}>{kyat(s.net)}</td>
+                    <td className={cell}>
+                      <PaymentNotes notes={s.paymentNotes} />
+                    </td>
                   </tr>
                 ))}
                 <tr className="font-bold">
@@ -356,27 +361,28 @@ export default function Reports(): React.JSX.Element {
                   </td>
                   <td className={num}>{kyat(range.commissionTotal)}</td>
                   <td className={num}>{kyat(range.feesTotal)}</td>
-                  <td className={cell} />
+                  <td className={cell} colSpan={2} />
                 </tr>
               </Table>
               <Table
                 title={r.payments}
                 collapsed
                 rows={range.payments.length}
-                head={[r.date, r.merchant, r.voucher, r.method, r.amount]}
+                head={[r.date, r.merchant, r.voucher, r.method, my.pay.note, r.amount]}
               >
-                {range.payments.length === 0 && <Empty cols={5} />}
+                {range.payments.length === 0 && <Empty cols={6} />}
                 {range.payments.map((p, i) => (
                   <tr key={i}>
                     <td className={cell}>{p.date}</td>
                     <td className={cell}>{p.merchantName}</td>
                     <td className={cell}>{p.voucherNo}</td>
                     <td className={cell}>{methodText(p.method)}</td>
+                    <td className={`${cell} break-words`}>{p.note}</td>
                     <td className={num}>{kyat(p.amount)}</td>
                   </tr>
                 ))}
                 <tr className="font-bold">
-                  <td className={cell} colSpan={4}>
+                  <td className={cell} colSpan={5}>
                     {r.paymentsTotal}
                   </td>
                   <td className={num}>{kyat(range.paymentsTotal)}</td>
@@ -424,9 +430,10 @@ export default function Reports(): React.JSX.Element {
                   r.commission,
                   r.profit,
                   "",
+                  my.pay.note,
                 ]}
               >
-                {range.profits.length === 0 && <Empty cols={8} />}
+                {range.profits.length === 0 && <Empty cols={9} />}
                 {range.profits.map((p) => (
                   <tr key={p.dropoffId}>
                     <td className={cell}>{serialText(p.serialNo)}</td>
@@ -440,6 +447,9 @@ export default function Reports(): React.JSX.Element {
                     <td className={num}>{kyat(p.profit)}</td>
                     <td className={cell}>
                       {p.soldOut ? r.soldOutYes : r.soldOutNo}
+                    </td>
+                    <td className={cell}>
+                      <PaymentNotes notes={p.paymentNotes} />
                     </td>
                   </tr>
                 ))}

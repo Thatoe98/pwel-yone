@@ -1,5 +1,5 @@
 import { and, desc, eq, max } from 'drizzle-orm'
-import { slipStatus, type SlipStatus } from '../../core/ledger'
+import { paymentNotes, slipStatus, type PaymentNote, type SlipStatus } from '../../core/ledger'
 import { roundLabel } from '../../core/round'
 import { computeSlip, leftToSplit, type SlipTotals } from '../../core/slip'
 import type { Db } from '../db/connection'
@@ -244,6 +244,11 @@ export interface SlipLineView {
   itemCommission: number
 }
 
+/** Notes of the slip's live payments, oldest first. */
+export function slipPaymentNotes(db: Db, slipId: number): PaymentNote[] {
+  return paymentNotes(db.select().from(payments).where(eq(payments.slipId, slipId)).orderBy(payments.date, payments.id).all())
+}
+
 /** Everything a slip screen or printout needs. Never includes selling prices or markup. */
 export function getSlipView(db: Db, slipId: number) {
   const slip = db.select().from(slips).where(eq(slips.id, slipId)).get()
@@ -281,6 +286,7 @@ export function getSlipView(db: Db, slipId: number) {
     /** the one commission rate of every item, or null when they differ */
     uniformCommissionBp: rates.size === 1 ? lines[0]!.commissionBp : null,
     totals,
+    paymentNotes: slipPaymentNotes(db, slipId),
     header
   }
 }
@@ -349,6 +355,7 @@ export interface SlipListRow {
   status: SlipStatus
   voided: boolean
   voidReason: string | null
+  paymentNotes: PaymentNote[]
 }
 
 /** Every slip (voided ones too, flagged), newest first, optionally for one merchant. */
@@ -385,7 +392,8 @@ export function listSlips(db: Db, opts: { merchantId?: number } = {}): SlipListR
       roundNo: roundLabel(r.roundNo, r.merchantSeq),
       net,
       paid: pays.reduce((a, b) => a + b, 0),
-      status: slipStatus(net, pays)
+      status: slipStatus(net, pays),
+      paymentNotes: slipPaymentNotes(db, r.id)
     }
   })
 }
