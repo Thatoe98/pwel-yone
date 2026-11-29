@@ -75,6 +75,25 @@ export function seedDemo(db: Db): boolean {
   recordPayment(db, { date: day(1), slipId: s3, method: 'cash', amount: 1500000 })
   recordPayment(db, { date: day(0), slipId: s3, method: 'KBZ', amount: 3000000 })
 
+  // 5) Onion priced in three parts, rice at 3% commission, voucher left blank
+  const d5 = createDropoff(db, {
+    date: day(2), merchantId: thida, vehicleNo: '8B/1212', roundNo: 'No. 2', carFee: 80000,
+    lines: [
+      { productId: onion, count: 0, weightTicals: 100000 },
+      { productId: rice, count: 20, weightTicals: 0 }
+    ]
+  })
+  const [onionLot, riceLot] = getDropoff(db, d5).lots
+  const part = (weightTicals: number, price: number) => ({ count: 0, weightTicals, price })
+  const s5 = issueSlip(db, {
+    dropoffId: d5, date: day(1), prices: {},
+    items: [
+      { lotId: onionLot!.id, commissionBp: 500, parts: [part(50000, 2200), part(20000, 2100), part(30000, 2000)] },
+      { lotId: riceLot!.id, commissionBp: 300, parts: [{ count: 20, weightTicals: 0, price: 31000 }] }
+    ]
+  })
+  recordPayment(db, { date: day(0), slipId: s5, method: 'cash', amount: 1000000 })
+
   // 4) Arrived today: nothing sold, no slip yet
   createDropoff(db, {
     date: day(0), merchantId: maung, vehicleNo: '5A/4321', roundNo: 'No. 2', carFee: 60000,
