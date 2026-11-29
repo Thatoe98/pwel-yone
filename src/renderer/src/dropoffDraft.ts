@@ -10,7 +10,8 @@ export interface DropoffLine {
   count: string
   viss: string
   tical: string
-  /** helper boxes (not stored): weight of one unit, multiplied by count to fill the total */
+  /** helper boxes (not stored): number of units x weight of one fills the total weight */
+  unitCount: string
   unitViss: string
   unitTical: string
   /** the slip prices this lot in several parts, so the price cannot be changed here */
@@ -36,11 +37,16 @@ export interface DropoffDraft {
   miscFee: string
 }
 
-export const emptyLine = (): DropoffLine => ({ productId: '', count: '', viss: '', tical: '', unitViss: '', unitTical: '', price: '', amount: null })
+export const emptyLine = (): DropoffLine => ({ productId: '', count: '', viss: '', tical: '', unitCount: '', unitViss: '', unitTical: '', price: '', amount: null })
 
-/** The total weight boxes for count x weight of one; both empty when it cannot be worked out. */
+const noHelper = { unitCount: '', unitViss: '', unitTical: '' }
+
+/** Both the number of units and the weight of one have been typed. */
+const helperFilled = (l: DropoffLine): boolean => l.unitCount !== '' && (l.unitViss !== '' || l.unitTical !== '')
+
+/** The total weight boxes for number of units x weight of one; both empty when it cannot be worked out. */
 function totalFromUnit(l: DropoffLine): Pick<DropoffLine, 'viss' | 'tical'> {
-  const [count, viss, tical] = [l.count, l.unitViss, l.unitTical].map(toInt) as [number, number, number]
+  const [count, viss, tical] = [l.unitCount, l.unitViss, l.unitTical].map(toInt) as [number, number, number]
   const valid = [count, viss, tical].every(Number.isInteger) && tical < TICALS_PER_VISS
   const total = valid ? multiplyWeight(count, viss * TICALS_PER_VISS + tical) : 0
   if (total === 0) return { viss: '', tical: '' }
@@ -51,12 +57,12 @@ function totalFromUnit(l: DropoffLine): Pick<DropoffLine, 'viss' | 'tical'> {
 /** Apply a change to a line. A typed total wins over the helper; otherwise the helper fills the total. */
 export function patchLine(line: DropoffLine, p: Partial<DropoffLine>): DropoffLine {
   const next = { ...line, ...p }
-  if ('viss' in p || 'tical' in p) return { ...next, unitViss: '', unitTical: '' }
-  const helper = [line, next].some((l) => l.unitViss !== '' || l.unitTical !== '')
-  const touched = 'count' in p || 'unitViss' in p || 'unitTical' in p
-  // another product has its own weight of one
-  if ('productId' in p) return { ...next, unitViss: '', unitTical: '' }
-  return helper && touched ? { ...next, ...totalFromUnit(next) } : next
+  // a typed total replaces the helper; another product has its own weight of one
+  if ('viss' in p || 'tical' in p || 'productId' in p) return { ...next, ...noHelper }
+  if (!('unitCount' in p || 'unitViss' in p || 'unitTical' in p)) return next
+  if (helperFilled(next)) return { ...next, ...totalFromUnit(next) }
+  // the helper had filled the total and is now incomplete
+  return helperFilled(line) ? { ...next, viss: '', tical: '' } : next
 }
 
 export const emptyDraft = (): DropoffDraft => ({
@@ -91,6 +97,7 @@ export function draftFromRecord(d: DropoffRecord): DropoffDraft {
         count: blank(l.count),
         viss: blank(w.viss),
         tical: blank(w.ticals),
+        unitCount: '',
         unitViss: '',
         unitTical: '',
         split: l.split,

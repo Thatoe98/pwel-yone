@@ -227,17 +227,22 @@ export default function Dropoff({ draft, setDraft, onCreate, go }: Props): React
               <WeightInput viss={l.viss} tical={l.tical} onViss={(v) => setLine(i, { viss: v })} onTical={(v) => setLine(i, { tical: v })} />
             </div>
           )}
-          {unitOf(l.productId)?.tracksCount && unitOf(l.productId)?.tracksWeight && (
-            <div className="col-span-2">
-              {my.dropoff.one}
-              {unitOf(l.productId)?.countUnit}
-              {my.dropoff.unitWeight}
-              <div className="w-1/2">
-                <WeightInput viss={l.unitViss} tical={l.unitTical} onViss={(v) => setLine(i, { unitViss: v })} onTical={(v) => setLine(i, { unitTical: v })} />
+          {unitOf(l.productId)?.tracksWeight && (
+            <div className="col-span-2 rounded-lg border-2 border-dashed border-gray-500 p-3">
+              <p className="mb-2 font-bold">{my.dropoff.helperTitle}</p>
+              <div className="grid grid-cols-2 gap-4">
+                <label>
+                  {my.dropoff.helperCount}
+                  <input className={fieldClass} inputMode="numeric" value={l.unitCount} onChange={(e) => setLine(i, { unitCount: e.target.value })} />
+                </label>
+                <div>
+                  {my.dropoff.unitWeight}
+                  <WeightInput viss={l.unitViss} tical={l.unitTical} onViss={(v) => setLine(i, { unitViss: v })} onTical={(v) => setLine(i, { unitTical: v })} />
+                </div>
               </div>
-              {(l.unitViss || l.unitTical) && (l.viss || l.tical) && (
+              {l.unitCount && (l.unitViss || l.unitTical) && (l.viss || l.tical) && (
                 <p className="mt-2 rounded-lg bg-gray-200 p-3 font-bold">
-                  {l.count} {unitOf(l.productId)?.countUnit} × {l.unitViss || 0} {my.dropoff.viss} {l.unitTical || 0} {my.dropoff.tical} = {l.viss || 0} {my.dropoff.viss} {l.tical || 0} {my.dropoff.tical}
+                  {l.unitCount} × {l.unitViss || 0} {my.dropoff.viss} {l.unitTical || 0} {my.dropoff.tical} = {l.viss || 0} {my.dropoff.viss} {l.tical || 0} {my.dropoff.tical}
                 </p>
               )}
             </div>
