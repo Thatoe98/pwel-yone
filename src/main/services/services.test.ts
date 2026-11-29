@@ -83,13 +83,13 @@ describe('payments', () => {
     expect(getMerchantBalance(db, merchantId)).toBe(0)
   })
 
-  it('warns on overpayment but does not block; auto voucher numbers', () => {
+  it('warns on overpayment but does not block; a typed voucher number is kept, an empty one stays empty', () => {
     const slipId = issueSlip(db, { dropoffId, date: DAY, prices: { [lotId]: 6400 } })
     const r = recordPayment(db, { date: DAY, slipId, method: 'cash', amount: 5_000_000 })
     expect(r.overpaid).toBe(true)
-    recordPayment(db, { date: DAY, slipId, method: 'cash', amount: 1 })
+    recordPayment(db, { date: DAY, slipId, method: 'cash', amount: 1, voucherNo: 'V-7' })
     const v = sqlite.prepare('select voucher_no from payments order by id').all()
-    expect(v).toEqual([{ voucher_no: '0001' }, { voucher_no: '0002' }])
+    expect(v).toEqual([{ voucher_no: '' }, { voucher_no: 'V-7' }])
   })
 
   it('rejects non-positive or fractional amounts and voided slips', () => {

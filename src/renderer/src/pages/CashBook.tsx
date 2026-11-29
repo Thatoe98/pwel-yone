@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CashBook as Book } from '../../../preload'
-import { fieldClass } from '../components/form'
+import { fieldClass, toInt } from '../components/form'
 import { kyat, methodText, serialText } from '../format'
 import { my } from '../i18n/my'
 
@@ -13,9 +13,16 @@ export default function CashBook(): React.JSX.Element {
   const [to, setTo] = useState('')
   const [book, setBook] = useState<Book | null>(null)
 
+  const [query, setQuery] = useState('')
+  const [found, setFound] = useState<{ slipId: number } | null>(null)
+  const [notFound, setNotFound] = useState(false)
+
   useEffect(() => {
     void window.api.cashBook.balances().then(setMerchants)
   }, [])
+  useEffect(() => {
+    if (found) document.getElementById(`slip-${found.slipId}`)?.scrollIntoView({ block: 'center' })
+  }, [book, found])
   useEffect(() => {
     if (!merchantId) return setBook(null)
     void window.api.cashBook
@@ -23,12 +30,45 @@ export default function CashBook(): React.JSX.Element {
       .then(setBook)
   }, [merchantId, from, to])
 
+  async function search(e: React.FormEvent): Promise<void> {
+    e.preventDefault()
+    const serialNo = toInt(query)
+    const hit = serialNo > 0 ? await window.api.slips.findBySerial(serialNo) : null
+    setNotFound(!hit)
+    setFound(hit)
+    if (!hit) return
+    setFrom('')
+    setTo('')
+    setMerchantId(String(hit.merchantId))
+  }
+  // screen only: the highlight must not appear on paper
+  const mark = (slipId: number): string => (found?.slipId === slipId ? 'bg-yellow-200 print:bg-transparent' : '')
+
   return (
     <div className="flex flex-col gap-4">
       <div className="no-print flex flex-col gap-4">
         <h1 className="text-3xl font-bold">{my.cashBook.title}</h1>
-        <select className={fieldClass} value={merchantId} onChange={(e) => setMerchantId(e.target.value)}>
+        <form onSubmit={(e) => void search(e)} className="flex gap-3">
+          <input className={`${fieldClass} min-w-0`} inputMode="numeric" aria-label={my.cashBook.search} placeholder={my.cashBook.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <button type="submit" className="h-12 shrink-0 rounded-lg border-2 border-black px-6 font-bold">
+            {my.search}
+          </button>
+        </form>
+        {notFound && <p className="font-bold text-red-700">{my.cashBook.notFound}</p>}
+        <select
+          className={fieldClass}
+          value={merchantId}
+          onChange={(e) => {
+            setMerchantId(e.target.value)
+            setFound(null)
+            setNotFound(false)
+          }}
+        >
           <option value="">{my.pay.chooseMerchant}</option>
+          {/* a searched slip may belong to a merchant who is no longer in the list */}
+          {merchantId && !merchants.some((m) => String(m.merchantId) === merchantId) && (
+            <option value={merchantId}>{book?.merchantName}</option>
+          )}
           {merchants.map((m) => (
             <option key={m.merchantId} value={m.merchantId}>
               {m.name}
@@ -90,7 +130,7 @@ export default function CashBook(): React.JSX.Element {
               </thead>
               <tbody>
                 {book.slips.map((s) => (
-                  <tr key={s.slipId} className={s.voided ? 'text-gray-500 line-through' : ''}>
+                  <tr key={s.slipId} id={`slip-${s.slipId}`} className={`${mark(s.slipId)} ${s.voided ? 'text-gray-500 line-through' : ''}`}>
                     <td className={cell}>{s.date}</td>
                     <td className={cell}>{serialText(s.serialNo)}</td>
                     <td className={cell}>{s.vehicleNo}</td>
@@ -125,7 +165,7 @@ export default function CashBook(): React.JSX.Element {
               </thead>
               <tbody>
                 {book.payments.map((p) => (
-                  <tr key={p.paymentId} className={p.voided ? 'text-gray-500 line-through' : ''}>
+                  <tr key={p.paymentId} className={`${mark(p.slipId)} ${p.voided ? 'text-gray-500 line-through' : ''}`}>
                     <td className={cell}>{p.date}</td>
                     <td className={cell}>{p.voucherNo}</td>
                     <td className={cell}>{methodText(p.method)}</td>

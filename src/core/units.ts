@@ -21,3 +21,11 @@ export function fromTicals(totalTicals: number): { viss: number; ticals: number 
 export function weightAmount(pricePerViss: number, ticals: number): number {
   return divRoundHalfUp(pricePerViss * ticals, TICALS_PER_VISS)
 }
+
+/** Total weight of "count" equal units, e.g. 567 bags of 11 viss 25. */
+export function multiplyWeight(count: number, perUnitTicals: number): number {
+  if (![count, perUnitTicals].every((n) => Number.isInteger(n) && n >= 0)) {
+    throw new RangeError('count and ticals must be non-negative integers')
+  }
+  return count * perUnitTicals
+}

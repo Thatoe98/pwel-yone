@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { merchantBalance, slipRemaining, slipStatus, type SlipStatus } from '../../core/ledger'
 import type { Db } from '../db/connection'
 import { payments, slips } from '../db/schema'
-import { assertDayOpen, audit, getSetting, setSetting, type Tx } from './common'
+import { assertDayOpen, audit, type Tx } from './common'
 import { AppError } from './errors'
 import { getSlipTotals } from './slips'
 
@@ -26,19 +26,13 @@ export function recordPayment(db: Db, input: PaymentInput): { id: number; overpa
 
     const remainingBefore = slipRemaining(getSlipTotals(tx, slip.id).net, slipPayments(tx, slip.id))
 
-    let voucherNo = input.voucherNo
-    if (!voucherNo) {
-      const n = Number(getSetting(tx, 'next_voucher_no', '1'))
-      voucherNo = String(n).padStart(4, '0')
-      setSetting(tx, 'next_voucher_no', String(n + 1))
-    }
     const row = tx
       .insert(payments)
       .values({
         date: input.date,
         merchantId: slip.merchantId,
         slipId: slip.id,
-        voucherNo,
+        voucherNo: input.voucherNo?.trim() ?? '',
         method: input.method,
         amount: input.amount,
         note: input.note ?? ''

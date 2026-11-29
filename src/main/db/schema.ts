@@ -100,6 +100,7 @@ export const slips = sqliteTable(
     carFee: integer('car_fee').notNull().default(0),
     workerFee: integer('worker_fee').notNull().default(0),
     miscFee: integer('misc_fee').notNull().default(0),
+    /** default the slip started with; totals use each line's own percentage */
     commissionBp: integer('commission_bp').notNull(),
     voided: integer('voided', { mode: 'boolean' }).notNull().default(false),
     voidReason: text('void_reason')
@@ -111,12 +112,17 @@ export const slips = sqliteTable(
   ]
 )
 
+/** One price part. A lot sold at several prices has several lines; their quantities add up to the lot. */
 export const slipLines = sqliteTable(
   'slip_lines',
   {
     id: id(),
     slipId: integer('slip_id').notNull().references(() => slips.id),
     lotId: integer('lot_id').notNull().references(() => lots.id),
+    count: integer('count').notNull().default(0),
+    weightTicals: integer('weight_ticals').notNull().default(0),
+    /** commission of the item (lot); the same on all of a lot's lines */
+    commissionBp: integer('commission_bp').notNull().default(0),
     price: integer('price').notNull(),
     amountOverride: integer('amount_override')
   },

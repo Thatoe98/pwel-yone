@@ -7,11 +7,10 @@ import { remaining, markup, countDifference, saleAmount } from './stock'
 
 const slip0486 = () =>
   computeSlip({
-    lines: [{ pricingBasis: 'weight', count: 150, weightTicals: 75000, price: 6400 }],
+    items: [{ commissionBp: 500, parts: [{ pricingBasis: 'weight', count: 150, weightTicals: 75000, price: 6400 }] }],
     carFee: 187500,
     workerFee: 7500,
-    miscFee: 0,
-    commissionBp: 500
+    miscFee: 0
   })
 
 describe('units', () => {
@@ -46,26 +45,29 @@ describe('slip', () => {
   })
   it('count-only line = price x count', () => {
     const t = computeSlip({
-      lines: [{ pricingBasis: 'count', count: 10, weightTicals: 0, price: 2500 }],
+      items: [{ commissionBp: 500, parts: [{ pricingBasis: 'count', count: 10, weightTicals: 0, price: 2500 }] }],
       carFee: 0,
       workerFee: 0,
-      miscFee: 0,
-      commissionBp: 500
+      miscFee: 0
     })
     expect(t.goodsTotal).toBe(25_000)
   })
   it('rounds per line, not on totals', () => {
     const t = computeSlip({
-      lines: [
-        { pricingBasis: 'weight', count: 1, weightTicals: 50, price: 1 },
-        { pricingBasis: 'weight', count: 1, weightTicals: 50, price: 1 }
+      items: [
+        {
+          commissionBp: 0,
+          parts: [
+            { pricingBasis: 'weight', count: 1, weightTicals: 50, price: 1 },
+            { pricingBasis: 'weight', count: 1, weightTicals: 50, price: 1 }
+          ]
+        }
       ],
       carFee: 0,
       workerFee: 0,
-      miscFee: 0,
-      commissionBp: 0
+      miscFee: 0
     })
-    expect(t.lineAmounts).toEqual([1, 1])
+    expect(t.partAmounts).toEqual([[1, 1]])
     expect(t.goodsTotal).toBe(2)
   })
   it('one slip per drop-off unless voided', () => {

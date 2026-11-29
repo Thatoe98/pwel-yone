@@ -60,8 +60,13 @@ export interface DropoffRecord {
     weightTicals: number
     merchantPrice: number | null
     amountOverride: number | null
+    /** the slip prices this lot in several parts */
+    split: boolean
   }[]
 }
+
+export type { IssueSlipInput, SlipItemInput, SlipLineView } from '../main/services/slips'
+import type { IssueSlipInput, SlipLineView } from '../main/services/slips'
 
 export interface SlipDraft {
   dropoffId: number
@@ -74,6 +79,7 @@ export interface SlipDraft {
   workerFee: number
   miscFee: number
   commissionBp: number
+  nextSerial: number
   lots: {
     lotId: number
     productName: string
@@ -90,7 +96,8 @@ export interface SlipView {
   merchantName: string
   merchantTown: string
   vehicleNo: string
-  lines: { lotId: number; productName: string; countUnit: string; count: number; weightTicals: number; price: number; amount: number }[]
+  lines: SlipLineView[]
+  uniformCommissionBp: number | null
   totals: { goodsTotal: number; commission: number; deductions: number; net: number }
   header: { businessName: string; businessAddress: string; businessPhone: string }
 }
@@ -136,6 +143,7 @@ export interface CashBookPayment {
   voucherNo: string
   method: string
   amount: number
+  slipId: number
   slipSerialNo: number
   voided: boolean
 }
@@ -236,16 +244,8 @@ const api = {
     list: (merchantId?: number) => call<SlipListRow[]>('slips:list', merchantId === undefined ? {} : { merchantId }),
     draft: (dropoffId: number) => call<SlipDraft>('slips:draft', dropoffId),
     view: (slipId: number) => call<SlipView>('slips:view', slipId),
-    issue: (data: {
-      dropoffId: number
-      date: string
-      prices: Record<number, number>
-      amounts?: Record<number, number | null>
-      carFee: number
-      workerFee: number
-      miscFee: number
-      commissionBp: number
-    }) => call<number>('slips:issue', data),
+    issue: (data: IssueSlipInput) => call<number>('slips:issue', data),
+    findBySerial: (serialNo: number) => call<{ slipId: number; merchantId: number } | null>('slips:findBySerial', serialNo),
     void: (slipId: number, reason: string) => call<void>('slips:void', { slipId, reason })
   },
   dropoffs: {

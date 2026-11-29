@@ -7,6 +7,10 @@ import { my } from '../i18n/my'
 function Sheet({ v, copy }: { v: SlipView; copy: string }): React.JSX.Element {
   const { slip, totals } = v
   const fees = totals.deductions - totals.commission
+  // different percentages per item get their own column; one shared percentage stays in the deductions box
+  const perItem = v.uniformCommissionBp === null
+  const headers = [my.slip.product, my.slip.count, my.slip.weight, my.slip.price, my.slip.amount]
+  if (perItem) headers.push(my.slip.commission)
   return (
     <section className="slip-sheet border-2 border-black p-4 text-base">
       <header className="mb-2 text-center">
@@ -29,27 +33,33 @@ function Sheet({ v, copy }: { v: SlipView; copy: string }): React.JSX.Element {
       <table className="w-full border-collapse border border-black">
         <thead>
           <tr>
-            {[my.slip.product, my.slip.count, my.slip.weight, my.slip.price, my.slip.amount].map((h) => (
+            {headers.map((h) => (
               <th key={h} className="border border-black p-1">{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {v.lines.map((l) => (
-            <tr key={l.lotId}>
-              <td className="border border-black p-1">{l.productName}</td>
-              <td className="border border-black p-1 text-right">{l.count > 0 ? `${l.count} ${l.countUnit}` : ''}</td>
-              <td className="border border-black p-1 text-right">{l.weightTicals > 0 ? weightText(l.weightTicals) : ''}</td>
-              <td className="border border-black p-1 text-right">{kyat(l.price)}</td>
-              <td className="border border-black p-1 text-right">{kyat(l.amount)}</td>
-            </tr>
-          ))}
+          {v.lines.map((l, i) => {
+            const first = v.lines[i - 1]?.lotId !== l.lotId
+            return (
+              <tr key={l.id}>
+                <td className="border border-black p-1">{first ? l.productName : ''}</td>
+                <td className="border border-black p-1 text-right">{l.count > 0 ? `${l.count} ${l.countUnit}` : ''}</td>
+                <td className="border border-black p-1 text-right">{l.weightTicals > 0 ? weightText(l.weightTicals) : ''}</td>
+                <td className="border border-black p-1 text-right">{kyat(l.price)}</td>
+                <td className="border border-black p-1 text-right">{kyat(l.amount)}</td>
+                {perItem && (
+                  <td className="border border-black p-1 text-right">{first ? `${l.commissionBp / 100}% — ${kyat(l.itemCommission)}` : ''}</td>
+                )}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
       <div className="mt-2 grid grid-cols-2 gap-4">
         <div className="border border-black p-2">
           <div>{my.slip.carFee}/{my.slip.workerFee}/{my.slip.miscFee}: <b>{kyat(fees)}</b></div>
-          <div>{my.slip.commission}: <b>{kyat(totals.commission)}</b></div>
+          <div>{my.slip.commission}{v.uniformCommissionBp !== null && ` ${v.uniformCommissionBp / 100}%`}: <b>{kyat(totals.commission)}</b></div>
         </div>
         <div className="border border-black p-2">
           <div>{my.slip.goodsTotal}: <b>{kyat(totals.goodsTotal)}</b></div>

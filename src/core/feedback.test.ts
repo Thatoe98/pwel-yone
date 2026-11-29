@@ -4,18 +4,20 @@ import { computeSlip } from './slip'
 import { remaining } from './stock'
 
 const line = { pricingBasis: 'weight' as const, count: 150, weightTicals: 75000, price: 6400 }
-const fees = { carFee: 187500, workerFee: 7500, miscFee: 0, commissionBp: 500 }
+const fees = { carFee: 187500, workerFee: 7500, miscFee: 0 }
+const slipWith = (amountOverride: number | null) =>
+  computeSlip({ items: [{ commissionBp: 500, parts: [{ ...line, amountOverride }] }], ...fees })
 
 describe('flat line amount', () => {
   it('replaces price x quantity and commission follows the new goods total', () => {
-    const t = computeSlip({ lines: [{ ...line, amountOverride: 4_700_000 }], ...fees })
-    expect(t).toMatchObject({ lineAmounts: [4_700_000], goodsTotal: 4_700_000, commission: 235_000, net: 4_270_000 })
+    const t = slipWith(4_700_000)
+    expect(t).toMatchObject({ partAmounts: [[4_700_000]], goodsTotal: 4_700_000, commission: 235_000, net: 4_270_000 })
   })
   it('null means calculate (slip 0486)', () => {
-    expect(computeSlip({ lines: [{ ...line, amountOverride: null }], ...fees }).net).toBe(4_365_000)
+    expect(slipWith(null).net).toBe(4_365_000)
   })
   it('zero is a real flat amount', () => {
-    expect(computeSlip({ lines: [{ ...line, amountOverride: 0 }], ...fees }).goodsTotal).toBe(0)
+    expect(slipWith(0).goodsTotal).toBe(0)
   })
 })
 

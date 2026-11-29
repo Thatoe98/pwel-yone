@@ -93,7 +93,7 @@ export default function Pay(): React.JSX.Element {
             <label key={s.slipId} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-black p-3 ${String(s.slipId) === slipId ? 'bg-blue-50 ring-4 ring-blue-700' : 'bg-white'}`}>
               <input type="radio" className="h-6 w-6" name="slip" checked={String(s.slipId) === slipId} onChange={() => setSlipId(String(s.slipId))} />
               <span>
-                {my.pay.slip} {serialText(s.serialNo)} — {s.date} {s.vehicleNo && `— ${s.vehicleNo}`} — {my.pay.remaining}:{' '}
+                {my.cashBook.slipNo} <b>{serialText(s.serialNo)}</b> — {my.slip.seq} <b>{s.roundNo}</b> — {s.date} {s.vehicleNo && `— ${s.vehicleNo}`} — {my.pay.remaining}:{' '}
                 <b>{kyat(s.remaining)}</b> ({my.cashBook[s.status]})
               </span>
             </label>
@@ -109,7 +109,7 @@ export default function Pay(): React.JSX.Element {
           </label>
           <label>
             {my.pay.voucher}
-            <input className={fieldClass} placeholder={my.pay.voucherAuto} value={voucher} onChange={(e) => setVoucher(e.target.value)} />
+            <input className={fieldClass} placeholder={my.pay.voucherOptional} value={voucher} onChange={(e) => setVoucher(e.target.value)} />
           </label>
           <label>
             {my.pay.method}

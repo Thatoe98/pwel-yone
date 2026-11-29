@@ -16,6 +16,9 @@ export type ErrorCode =
   | 'SALE_BEFORE_DROPOFF'
   | 'PRODUCT_IN_USE'
   | 'SLIP_HAS_PAYMENTS'
+  | 'SLIP_NO_TAKEN'
+  | 'SPLIT_MISMATCH'
+  | 'SPLIT_LOT_CHANGED'
 
 export class AppError extends Error {
   constructor(

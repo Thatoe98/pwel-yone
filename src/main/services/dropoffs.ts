@@ -102,6 +102,18 @@ const paidAmounts = (tx: Tx, slipId: number): number[] =>
     .all()
     .map((p) => p.amount)
 
+/** Lots the slip prices in several parts. */
+function splitLotIds(tx: Tx, slipId: number): Set<number> {
+  const seen = new Set<number>()
+  const split = new Set<number>()
+  const lines = tx.select({ lotId: slipLines.lotId }).from(slipLines).where(eq(slipLines.slipId, slipId)).all()
+  for (const { lotId } of lines) {
+    if (seen.has(lotId)) split.add(lotId)
+    seen.add(lotId)
+  }
+  return split
+}
+
 export interface UpdateDropoffResult {
   /** the slip that was changed along with the drop-off, if one is issued */
   slipId: number | null
@@ -121,14 +133,17 @@ export function updateDropoff(db: Db, dropoffId: number, input: DropoffInput): U
     assertDayOpen(tx, input.date)
     validate(tx, input)
     const slip = activeSlip(tx, dropoffId)
+    const split = slip ? splitLotIds(tx, slip.id) : new Set<number>()
+    const isSplit = (l: LotInput): boolean => l.id !== undefined && split.has(l.id)
     if (slip) {
       assertDayOpen(tx, slip.date)
       if (input.merchantId !== slip.merchantId) throw new AppError('SLIP_MERCHANT_LOCKED')
-      if (input.lines.some((l) => l.merchantPrice == null)) throw new AppError('PRICE_MISSING')
+      if (input.lines.some((l) => !isSplit(l) && l.merchantPrice == null)) throw new AppError('PRICE_MISSING')
     }
     const netBefore = slip ? getSlipTotals(tx, slip.id).net : 0
 
-    const currentIds = tx.select({ id: lots.id }).from(lots).where(eq(lots.dropoffId, dropoffId)).all().map((r) => r.id)
+    const current = tx.select().from(lots).where(eq(lots.dropoffId, dropoffId)).all()
+    const currentIds = current.map((r) => r.id)
     const keptIds = input.lines.flatMap((l) => (l.id !== undefined ? [l.id] : []))
     if (keptIds.some((k) => !currentIds.includes(k))) throw new AppError('NOT_FOUND', 'lot')
     if (currentIds.length > 0) {
@@ -160,17 +175,30 @@ export function updateDropoff(db: Db, dropoffId: number, input: DropoffInput): U
     }
 
     for (const l of input.lines) {
-      const values = lotValues(l)
+      let values = lotValues(l)
+      if (isSplit(l)) {
+        // the slip's price parts add up to this quantity: only a voided and reissued slip may change it
+        const old = current.find((c) => c.id === l.id)!
+        if (old.productId !== l.productId || old.count !== l.count || old.weightTicals !== l.weightTicals) {
+          throw new AppError('SPLIT_LOT_CHANGED', `lot ${old.id}`)
+        }
+        values = { ...values, merchantPrice: old.merchantPrice, amountOverride: old.amountOverride }
+      }
       let lotId = l.id
       if (lotId !== undefined) tx.update(lots).set(values).where(eq(lots.id, lotId)).run()
       else lotId = tx.insert(lots).values({ dropoffId, ...values }).returning({ id: lots.id }).get().id
-      if (!slip) continue
-      const line = { price: l.merchantPrice as number, amountOverride: values.amountOverride }
+      if (!slip || isSplit(l)) continue
+      const line = {
+        price: l.merchantPrice as number,
+        amountOverride: values.amountOverride,
+        count: values.count,
+        weightTicals: values.weightTicals
+      }
       const where = and(eq(slipLines.slipId, slip.id), eq(slipLines.lotId, lotId))
       if (tx.select({ id: slipLines.id }).from(slipLines).where(where).get()) {
         tx.update(slipLines).set(line).where(where).run()
       } else {
-        tx.insert(slipLines).values({ slipId: slip.id, lotId, ...line }).run()
+        tx.insert(slipLines).values({ slipId: slip.id, lotId, commissionBp: slip.commissionBp, ...line }).run()
       }
     }
 
@@ -211,8 +239,9 @@ export function getDropoff(db: Db, dropoffId: number) {
   if (!dropoff) throw new AppError('NOT_FOUND', 'dropoff')
   const dropLots = db.select().from(lots).where(eq(lots.dropoffId, dropoffId)).orderBy(lots.id).all()
   const slip = activeSlip(db, dropoffId)
-  if (!slip) return { ...dropoff, lots: dropLots, hasSlip: false }
-  const lines = db.select().from(slipLines).where(eq(slipLines.slipId, slip.id)).all()
+  if (!slip) return { ...dropoff, lots: dropLots.map((l) => ({ ...l, split: false })), hasSlip: false }
+  const lines = db.select().from(slipLines).where(eq(slipLines.slipId, slip.id)).orderBy(slipLines.id).all()
+  const split = splitLotIds(db, slip.id)
   return {
     ...dropoff,
     carFee: slip.carFee,
@@ -220,7 +249,11 @@ export function getDropoff(db: Db, dropoffId: number) {
     miscFee: slip.miscFee,
     lots: dropLots.map((l) => {
       const line = lines.find((x) => x.lotId === l.id)
-      return line ? { ...l, merchantPrice: line.price, amountOverride: line.amountOverride } : l
+      if (!line) return { ...l, split: false }
+      // a split lot has no single amount; its price shown is the first part's
+      const isSplit = split.has(l.id)
+      const amountOverride = isSplit ? null : line.amountOverride
+      return { ...l, merchantPrice: line.price, amountOverride, split: isSplit }
     }),
     hasSlip: true
   }

@@ -1,5 +1,6 @@
-import { fromTicals } from '../../core/units'
+import { fromTicals, multiplyWeight, TICALS_PER_VISS } from '../../core/units'
 import type { DropoffRecord } from '../../preload'
+import { toInt } from './components/form'
 import { today } from './format'
 
 export interface DropoffLine {
@@ -9,6 +10,11 @@ export interface DropoffLine {
   count: string
   viss: string
   tical: string
+  /** helper boxes (not stored): weight of one unit, multiplied by count to fill the total */
+  unitViss: string
+  unitTical: string
+  /** the slip prices this lot in several parts, so the price cannot be changed here */
+  split?: boolean
   price: string
   /** flat line amount typed by hand; null = price x quantity */
   amount: string | null
@@ -30,7 +36,28 @@ export interface DropoffDraft {
   miscFee: string
 }
 
-export const emptyLine = (): DropoffLine => ({ productId: '', count: '', viss: '', tical: '', price: '', amount: null })
+export const emptyLine = (): DropoffLine => ({ productId: '', count: '', viss: '', tical: '', unitViss: '', unitTical: '', price: '', amount: null })
+
+/** The total weight boxes for count x weight of one; both empty when it cannot be worked out. */
+function totalFromUnit(l: DropoffLine): Pick<DropoffLine, 'viss' | 'tical'> {
+  const [count, viss, tical] = [l.count, l.unitViss, l.unitTical].map(toInt) as [number, number, number]
+  const valid = [count, viss, tical].every(Number.isInteger) && tical < TICALS_PER_VISS
+  const total = valid ? multiplyWeight(count, viss * TICALS_PER_VISS + tical) : 0
+  if (total === 0) return { viss: '', tical: '' }
+  const w = fromTicals(total)
+  return { viss: String(w.viss), tical: String(w.ticals) }
+}
+
+/** Apply a change to a line. A typed total wins over the helper; otherwise the helper fills the total. */
+export function patchLine(line: DropoffLine, p: Partial<DropoffLine>): DropoffLine {
+  const next = { ...line, ...p }
+  if ('viss' in p || 'tical' in p) return { ...next, unitViss: '', unitTical: '' }
+  const helper = [line, next].some((l) => l.unitViss !== '' || l.unitTical !== '')
+  const touched = 'count' in p || 'unitViss' in p || 'unitTical' in p
+  // another product has its own weight of one
+  if ('productId' in p) return { ...next, unitViss: '', unitTical: '' }
+  return helper && touched ? { ...next, ...totalFromUnit(next) } : next
+}
 
 export const emptyDraft = (): DropoffDraft => ({
   date: today(),
@@ -64,6 +91,9 @@ export function draftFromRecord(d: DropoffRecord): DropoffDraft {
         count: blank(l.count),
         viss: blank(w.viss),
         tical: blank(w.ticals),
+        unitViss: '',
+        unitTical: '',
+        split: l.split,
         price: l.merchantPrice === null ? '' : String(l.merchantPrice),
         amount: l.amountOverride === null ? null : String(l.amountOverride)
       }

@@ -26,6 +26,7 @@ export interface CashBookPayment {
   voucherNo: string
   method: string
   amount: number
+  slipId: number
   slipSerialNo: number
   voided: boolean
 }
@@ -99,6 +100,7 @@ export function getCashBook(db: Db, merchantId: number, range: { from?: string; 
     voucherNo: p.voucherNo,
     method: p.method,
     amount: p.amount,
+    slipId: p.slipId,
     slipSerialNo: serialNo,
     voided: p.voided
   }))

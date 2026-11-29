@@ -1,15 +1,35 @@
 import { and, desc, eq, max } from 'drizzle-orm'
 import { slipStatus, type SlipStatus } from '../../core/ledger'
 import { roundLabel } from '../../core/round'
-import { computeSlip, type SlipTotals } from '../../core/slip'
+import { computeSlip, leftToSplit, type SlipTotals } from '../../core/slip'
 import type { Db } from '../db/connection'
 import { dropoffs, lots, merchants, payments, products, slipLines, slips } from '../db/schema'
 import { assertDayOpen, audit, getSetting, setSetting, type Tx } from './common'
 import { AppError } from './errors'
 
+export interface SlipPartInput {
+  /** the priced quantity: weight for weight goods, count for count-only goods */
+  count: number
+  weightTicals: number
+  price: number
+  /** flat amount typed by hand; null = calculate */
+  amountOverride?: number | null
+}
+
+/** One product (lot) as typed on the slip screen: its commission and its price parts. */
+export interface SlipItemInput {
+  lotId: number
+  commissionBp: number
+  parts: SlipPartInput[]
+}
+
 export interface IssueSlipInput {
   dropoffId: number
   date: string
+  /** ရှင်း No. typed by hand; missing = the next number */
+  serialNo?: number
+  /** lots at several prices or with their own commission; other lots take the values below */
+  items?: SlipItemInput[]
   /** price per lot (per viss for weight goods, per unit for count-only goods) */
   prices: Record<number, number>
   /** flat line amount per lot; null = calculate; missing = the drop-off's value */
@@ -24,6 +44,41 @@ export interface IssueSlipInput {
 /** The shop-wide serial continues after the paper book (0486 is the last paper slip). */
 const SERIAL_KEY = 'next_slip_serial'
 const SERIAL_DEFAULT = '487'
+
+const nextSerial = (tx: Tx): number => Number(getSetting(tx, SERIAL_KEY, SERIAL_DEFAULT))
+
+const isNonNegInt = (n: number): boolean => Number.isInteger(n) && n >= 0
+
+type Lot = typeof lots.$inferSelect
+
+/** The slip_lines rows (without the slip id) for one lot; the parts must cover the whole lot. */
+function lineRows(lot: Lot, byWeight: boolean, item: SlipItemInput) {
+  const { parts, commissionBp } = item
+  if (parts.length === 0 || !isNonNegInt(commissionBp) || commissionBp > 10_000) {
+    throw new AppError('INVALID_INPUT', `lot ${lot.id}`)
+  }
+  for (const p of parts) {
+    if (!isNonNegInt(p.price)) throw new AppError('PRICE_MISSING', `lot ${lot.id}`)
+    const quantity = byWeight ? p.weightTicals : p.count
+    if (!isNonNegInt(quantity) || (parts.length > 1 && quantity === 0)) {
+      throw new AppError('INVALID_INPUT', `lot ${lot.id}`)
+    }
+    if (p.amountOverride != null && !isNonNegInt(p.amountOverride)) {
+      throw new AppError('INVALID_AMOUNT', `lot ${lot.id}`)
+    }
+  }
+  const left = leftToSplit(byWeight ? 'weight' : 'count', parts, lot)
+  if (left !== 0) throw new AppError('SPLIT_MISMATCH', `lot ${lot.id}`)
+  // the quantity that is not priced (e.g. bags of rice sold by weight) is written once, on the first part
+  return parts.map((p, i) => ({
+    lotId: lot.id,
+    count: byWeight ? (i === 0 ? lot.count : 0) : p.count,
+    weightTicals: byWeight ? p.weightTicals : i === 0 ? lot.weightTicals : 0,
+    price: p.price,
+    amountOverride: p.amountOverride ?? null,
+    commissionBp
+  }))
+}
 
 export function issueSlip(db: Db, input: IssueSlipInput): number {
   return db.transaction((tx) => {
@@ -40,16 +95,42 @@ export function issueSlip(db: Db, input: IssueSlipInput): number {
       .get()
     if (existing) throw new AppError('SLIP_EXISTS')
 
-    const dropLots = tx.select().from(lots).where(eq(lots.dropoffId, dropoff.id)).all()
-    for (const lot of dropLots) {
-      const price = input.prices[lot.id] ?? lot.merchantPrice
-      if (price === undefined || price === null || !Number.isInteger(price) || price < 0) {
-        throw new AppError('PRICE_MISSING', `lot ${lot.id}`)
-      }
-    }
+    const dropLots = tx
+      .select({ lot: lots, byWeight: products.tracksWeight })
+      .from(lots)
+      .innerJoin(products, eq(products.id, lots.productId))
+      .where(eq(lots.dropoffId, dropoff.id))
+      .orderBy(lots.id)
+      .all()
+    const items = new Map((input.items ?? []).map((i) => [i.lotId, i]))
+    const unknown = [...items.keys()].some((id) => !dropLots.some((d) => d.lot.id === id))
+    if (unknown || items.size !== (input.items?.length ?? 0)) throw new AppError('INVALID_INPUT', 'items')
 
-    const serialNo = Number(getSetting(tx, SERIAL_KEY, SERIAL_DEFAULT))
-    setSetting(tx, SERIAL_KEY, String(serialNo + 1))
+    const commissionBp = input.commissionBp ?? merchant.commissionBp
+    const rows = dropLots.flatMap(({ lot, byWeight }) => {
+      const typed = input.amounts?.[lot.id]
+      // a lot not listed in items is one part: the full quantity at one price
+      const item = items.get(lot.id) ?? {
+        lotId: lot.id,
+        commissionBp,
+        parts: [
+          {
+            count: lot.count,
+            weightTicals: lot.weightTicals,
+            price: input.prices[lot.id] ?? lot.merchantPrice ?? NaN,
+            amountOverride: typed === undefined ? lot.amountOverride : typed
+          }
+        ]
+      }
+      return lineRows(lot, byWeight, item)
+    })
+
+    const suggested = nextSerial(tx)
+    const serialNo = input.serialNo ?? suggested
+    if (!Number.isInteger(serialNo) || serialNo <= 0) throw new AppError('INVALID_INPUT', 'serial')
+    // voided slips keep their numbers
+    if (findSlipBySerial(tx, serialNo)) throw new AppError('SLIP_NO_TAKEN')
+    setSetting(tx, SERIAL_KEY, String(Math.max(suggested, serialNo + 1)))
     const lastSeq =
       tx.select({ m: max(slips.merchantSeq) }).from(slips).where(eq(slips.merchantId, merchant.id)).get()?.m ?? 0
 
@@ -64,23 +145,25 @@ export function issueSlip(db: Db, input: IssueSlipInput): number {
         carFee: input.carFee ?? dropoff.carFee,
         workerFee: input.workerFee ?? dropoff.workerFee,
         miscFee: input.miscFee ?? dropoff.miscFee,
-        commissionBp: input.commissionBp ?? merchant.commissionBp
+        commissionBp
       })
       .returning({ id: slips.id })
       .get()
 
-    for (const lot of dropLots) {
-      const price = (input.prices[lot.id] ?? lot.merchantPrice) as number
-      const typed = input.amounts?.[lot.id]
-      const amountOverride = typed === undefined ? lot.amountOverride : typed
-      if (amountOverride !== null && (!Number.isInteger(amountOverride) || amountOverride < 0)) {
-        throw new AppError('INVALID_AMOUNT', `lot ${lot.id}`)
-      }
-      tx.insert(slipLines).values({ slipId: slip.id, lotId: lot.id, price, amountOverride }).run()
-    }
+    for (const row of rows) tx.insert(slipLines).values({ slipId: slip.id, ...row }).run()
     audit(tx, 'issue_slip', 'slip', slip.id, `serial ${serialNo}`)
     return slip.id
   })
+}
+
+/** The slip with this ရှင်း No. (voided ones included), for the cash book search. */
+export function findSlipBySerial(tx: Tx, serialNo: number): { slipId: number; merchantId: number } | null {
+  const found = tx
+    .select({ slipId: slips.id, merchantId: slips.merchantId })
+    .from(slips)
+    .where(eq(slips.serialNo, serialNo))
+    .get()
+  return found ?? null
 }
 
 export function voidSlip(db: Db, slipId: number, reason: string): void {
@@ -101,33 +184,54 @@ export function voidSlip(db: Db, slipId: number, reason: string): void {
   })
 }
 
-/** Totals are always derived from the stored lines, never stored. */
-export function getSlipTotals(tx: Tx, slipId: number): SlipTotals {
-  const slip = tx.select().from(slips).where(eq(slips.id, slipId)).get()
-  if (!slip) throw new AppError('NOT_FOUND', 'slip')
+/** A slip's stored lines grouped into items (one per lot), in the order they were written. */
+function slipItems(tx: Tx, slipId: number) {
   const rows = tx
-    .select({ price: slipLines.price, amountOverride: slipLines.amountOverride, count: lots.count, weightTicals: lots.weightTicals, tracksWeight: products.tracksWeight })
+    .select({
+      line: slipLines,
+      productName: products.name,
+      countUnit: products.countUnit,
+      tracksWeight: products.tracksWeight
+    })
     .from(slipLines)
     .innerJoin(lots, eq(lots.id, slipLines.lotId))
     .innerJoin(products, eq(products.id, lots.productId))
     .where(eq(slipLines.slipId, slipId))
+    .orderBy(slipLines.id)
     .all()
+  const byLot = new Map<number, typeof rows>()
+  for (const r of rows) byLot.set(r.line.lotId, [...(byLot.get(r.line.lotId) ?? []), r])
+  return [...byLot.values()]
+}
+
+function totalsOf(slip: typeof slips.$inferSelect, items: ReturnType<typeof slipItems>): SlipTotals {
   return computeSlip({
-    lines: rows.map((r) => ({
-      pricingBasis: r.tracksWeight ? 'weight' : 'count',
-      count: r.count,
-      weightTicals: r.weightTicals,
-      price: r.price,
-      amountOverride: r.amountOverride
+    items: items.map((rows) => ({
+      commissionBp: rows[0]!.line.commissionBp,
+      parts: rows.map(({ line, tracksWeight }) => ({
+        pricingBasis: tracksWeight ? ('weight' as const) : ('count' as const),
+        count: line.count,
+        weightTicals: line.weightTicals,
+        price: line.price,
+        amountOverride: line.amountOverride
+      }))
     })),
     carFee: slip.carFee,
     workerFee: slip.workerFee,
-    miscFee: slip.miscFee,
-    commissionBp: slip.commissionBp
+    miscFee: slip.miscFee
   })
 }
 
+/** Totals are always derived from the stored lines, never stored. */
+export function getSlipTotals(tx: Tx, slipId: number): SlipTotals {
+  const slip = tx.select().from(slips).where(eq(slips.id, slipId)).get()
+  if (!slip) throw new AppError('NOT_FOUND', 'slip')
+  return totalsOf(slip, slipItems(tx, slipId))
+}
+
+/** One printed row: a price part of a lot. */
 export interface SlipLineView {
+  id: number
   lotId: number
   productName: string
   countUnit: string
@@ -135,6 +239,9 @@ export interface SlipLineView {
   weightTicals: number
   price: number
   amount: number
+  commissionBp: number
+  /** commission of the whole item this part belongs to */
+  itemCommission: number
 }
 
 /** Everything a slip screen or printout needs. Never includes selling prices or markup. */
@@ -143,23 +250,23 @@ export function getSlipView(db: Db, slipId: number) {
   if (!slip) throw new AppError('NOT_FOUND', 'slip')
   const merchant = db.select().from(merchants).where(eq(merchants.id, slip.merchantId)).get()
   const dropoff = db.select().from(dropoffs).where(eq(dropoffs.id, slip.dropoffId)).get()
-  const totals = getSlipTotals(db, slipId)
-  const rows = db
-    .select({
-      lotId: slipLines.lotId,
-      productName: products.name,
-      countUnit: products.countUnit,
-      count: lots.count,
-      weightTicals: lots.weightTicals,
-      price: slipLines.price
-    })
-    .from(slipLines)
-    .innerJoin(lots, eq(lots.id, slipLines.lotId))
-    .innerJoin(products, eq(products.id, lots.productId))
-    .where(eq(slipLines.slipId, slipId))
-    .orderBy(slipLines.id)
-    .all()
-  const lines: SlipLineView[] = rows.map((r, i) => ({ ...r, amount: totals.lineAmounts[i] ?? 0 }))
+  const items = slipItems(db, slipId)
+  const totals = totalsOf(slip, items)
+  const lines: SlipLineView[] = items.flatMap((rows, i) =>
+    rows.map(({ line, productName, countUnit }, j) => ({
+      id: line.id,
+      lotId: line.lotId,
+      productName,
+      countUnit,
+      count: line.count,
+      weightTicals: line.weightTicals,
+      price: line.price,
+      amount: totals.partAmounts[i]?.[j] ?? 0,
+      commissionBp: line.commissionBp,
+      itemCommission: totals.itemCommissions[i] ?? 0
+    }))
+  )
+  const rates = new Set(lines.map((l) => l.commissionBp))
   const header = {
     businessName: getSetting(db, 'business_name', ''),
     businessAddress: getSetting(db, 'business_address', ''),
@@ -171,6 +278,8 @@ export function getSlipView(db: Db, slipId: number) {
     merchantTown: merchant?.town ?? '',
     vehicleNo: dropoff?.vehicleNo ?? '',
     lines,
+    /** the one commission rate of every item, or null when they differ */
+    uniformCommissionBp: rates.size === 1 ? lines[0]!.commissionBp : null,
     totals,
     header
   }
@@ -195,6 +304,7 @@ export function getSlipDraft(db: Db, dropoffId: number) {
     .from(lots)
     .innerJoin(products, eq(products.id, lots.productId))
     .where(eq(lots.dropoffId, dropoffId))
+    .orderBy(lots.id)
     .all()
   return {
     dropoffId,
@@ -207,6 +317,7 @@ export function getSlipDraft(db: Db, dropoffId: number) {
     workerFee: dropoff.workerFee,
     miscFee: dropoff.miscFee,
     commissionBp: merchant?.commissionBp ?? 500,
+    nextSerial: nextSerial(db),
     lots: draftLots
   }
 }

@@ -4,7 +4,7 @@ import { toTicals } from '../../../core/units'
 import type { Merchant, Product, UpdateDropoffResult } from '../../../preload'
 import type { Go } from '../App'
 import { AmountInput, amountValue, enterAsTab, errorMessage, fieldClass, toInt, WeightInput } from '../components/form'
-import { draftFromRecord, emptyDraft, emptyLine, type Creating, type DropoffDraft, type DropoffLine } from '../dropoffDraft'
+import { draftFromRecord, emptyDraft, emptyLine, patchLine, type Creating, type DropoffDraft, type DropoffLine } from '../dropoffDraft'
 import { my } from '../i18n/my'
 import DropoffList from './DropoffList'
 
@@ -70,7 +70,7 @@ export default function Dropoff({ draft, setDraft, onCreate, go }: Props): React
   }
 
   const setLine = (i: number, p: Partial<DropoffLine>): void =>
-    setDraft((d) => ({ ...d, lines: d.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) }))
+    setDraft((d) => ({ ...d, lines: d.lines.map((l, j) => (j === i ? patchLine(l, p) : l)) }))
   const setLines = (f: (ls: DropoffLine[]) => DropoffLine[]): void => setDraft((d) => ({ ...d, lines: f(d.lines) }))
 
   async function submit(e: React.FormEvent): Promise<void> {
@@ -227,16 +227,35 @@ export default function Dropoff({ draft, setDraft, onCreate, go }: Props): React
               <WeightInput viss={l.viss} tical={l.tical} onViss={(v) => setLine(i, { viss: v })} onTical={(v) => setLine(i, { tical: v })} />
             </div>
           )}
+          {unitOf(l.productId)?.tracksCount && unitOf(l.productId)?.tracksWeight && (
+            <div className="col-span-2">
+              {my.dropoff.one}
+              {unitOf(l.productId)?.countUnit}
+              {my.dropoff.unitWeight}
+              <div className="w-1/2">
+                <WeightInput viss={l.unitViss} tical={l.unitTical} onViss={(v) => setLine(i, { unitViss: v })} onTical={(v) => setLine(i, { unitTical: v })} />
+              </div>
+              {(l.unitViss || l.unitTical) && (l.viss || l.tical) && (
+                <p className="mt-2 rounded-lg bg-gray-200 p-3 font-bold">
+                  {l.count} {unitOf(l.productId)?.countUnit} × {l.unitViss || 0} {my.dropoff.viss} {l.unitTical || 0} {my.dropoff.tical} = {l.viss || 0} {my.dropoff.viss} {l.tical || 0} {my.dropoff.tical}
+                </p>
+              )}
+            </div>
+          )}
           <label className="col-span-2">
             {unitOf(l.productId) && !unitOf(l.productId)?.tracksWeight
               ? `${my.dropoff.pricePer} (${unitOf(l.productId)?.countUnit}${my.dropoff.per})`
               : my.dropoff.price}
-            <input className={fieldClass} inputMode="numeric" value={l.price} onChange={(e) => setLine(i, { price: e.target.value })} />
+            <input className={`${fieldClass} disabled:bg-gray-200`} inputMode="numeric" disabled={l.split} value={l.price} onChange={(e) => setLine(i, { price: e.target.value })} />
           </label>
-          <div className="col-span-2">
-            {my.slip.amount}
-            <AmountInput calculated={calculated(l)} value={l.amount} onChange={(v) => setLine(i, { amount: v })} />
-          </div>
+          {l.split ? (
+            <p className="col-span-2 rounded-lg bg-orange-100 p-3 font-bold text-orange-800">{my.dropoff.splitNote}</p>
+          ) : (
+            <div className="col-span-2">
+              {my.slip.amount}
+              <AmountInput calculated={calculated(l)} value={l.amount} onChange={(v) => setLine(i, { amount: v })} />
+            </div>
+          )}
           {lines.length > 1 && (
             <button type="button" className="col-span-2 h-12 rounded-lg border-2 border-black font-bold" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
               {my.dropoff.removeLine}
